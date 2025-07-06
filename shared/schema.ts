@@ -1,0 +1,65 @@
+import { pgTable, text, serial, integer, boolean, timestamp, json } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+});
+
+export const resumeAnalyses = pgTable("resume_analyses", {
+  id: serial("id").primaryKey(),
+  filename: text("filename").notNull(),
+  originalText: text("original_text").notNull(),
+  targetJob: text("target_job"),
+  overallScore: integer("overall_score").notNull(),
+  atsScore: integer("ats_score").notNull(),
+  matchScore: integer("match_score").notNull(),
+  strengths: json("strengths").$type<AnalysisItem[]>().notNull(),
+  weaknesses: json("weaknesses").$type<AnalysisItem[]>().notNull(),
+  improvements: json("improvements").$type<ImprovementItem[]>().notNull(),
+  atsRisks: json("ats_risks").$type<string[]>().notNull(),
+  atsMitigation: json("ats_mitigation").$type<string[]>().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const analysisItemSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+});
+
+export const improvementItemSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  impact: z.enum(["High Impact", "Medium Impact", "Low Impact"]),
+});
+
+export const resumeAnalysisSchema = z.object({
+  overallScore: z.number().min(0).max(100),
+  atsScore: z.number().min(0).max(100),
+  matchScore: z.number().min(0).max(100),
+  strengths: z.array(analysisItemSchema),
+  weaknesses: z.array(analysisItemSchema),
+  improvements: z.array(improvementItemSchema),
+  atsRisks: z.array(z.string()),
+  atsMitigation: z.array(z.string()),
+});
+
+export const insertResumeAnalysisSchema = createInsertSchema(resumeAnalyses).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertUserSchema = createInsertSchema(users).pick({
+  username: true,
+  password: true,
+});
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
+export type ResumeAnalysis = typeof resumeAnalyses.$inferSelect;
+export type InsertResumeAnalysis = z.infer<typeof insertResumeAnalysisSchema>;
+export type AnalysisItem = z.infer<typeof analysisItemSchema>;
+export type ImprovementItem = z.infer<typeof improvementItemSchema>;
+export type ResumeAnalysisResult = z.infer<typeof resumeAnalysisSchema>;
