@@ -84,8 +84,14 @@ Guidelines:
     const validatedResult = resumeAnalysisSchema.parse(rawResult);
     
     return validatedResult;
-  } catch (error) {
+  } catch (error: any) {
     console.error("OpenAI analysis error:", error);
+    
+    // Handle specific OpenAI billing error
+    if (error?.status === 429 && error?.code === 'billing_not_active') {
+      throw new Error('OpenAI account billing is not active. Please check your OpenAI billing details at https://platform.openai.com/account/billing');
+    }
+    
     throw new Error(`Failed to analyze resume: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }

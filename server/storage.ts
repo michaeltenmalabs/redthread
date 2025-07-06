@@ -42,11 +42,12 @@ export class MemStorage implements IStorage {
 
   async createResumeAnalysis(insertAnalysis: InsertResumeAnalysis): Promise<ResumeAnalysis> {
     const id = this.currentAnalysisId++;
-    const analysis: ResumeAnalysis = { 
-      ...insertAnalysis, 
-      id, 
+    const analysis = { 
+      ...insertAnalysis,
+      targetJob: insertAnalysis.targetJob ?? null,
+      id,
       createdAt: new Date() 
-    };
+    } as any;
     this.resumeAnalyses.set(id, analysis);
     return analysis;
   }
