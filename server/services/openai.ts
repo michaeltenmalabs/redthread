@@ -80,16 +80,76 @@ Advanced Techniques:
 - Board-ready presentation standards
 - Senior-level professional branding
 
+ATS OPTIMIZATION EXPERT FRAMEWORK (2024 Standards):
+Technical ATS Scoring Criteria:
+- 75%+ ATS Score: Minimum for interview consideration (only 15% of resumes pass ATS)
+- 80%+ ATS Score: Good match with minor gaps  
+- 90%+ ATS Score: Excellent match, very likely to pass filters
+
+PRIMARY ATS RANKING FACTORS (in weighted order):
+1. KEYWORD MATCHING (40% of score):
+   - Exact matches to job description keywords
+   - Both acronyms and full terms (e.g., "SEO" and "Search Engine Optimization")
+   - Job title inclusion (10.6x more likely to get interviews)
+   - Natural keyword placement (avoid stuffing)
+   - Target 2-3 mentions of key terms
+
+2. TECHNICAL FORMATTING (25% of score):
+   - File format: .docx/.doc preferred (PDF only if specified)
+   - Standard fonts: Arial, Calibri, Times New Roman, Helvetica, Georgia
+   - Font sizes: 11-12pt body, 14-16pt headers
+   - NO: tables, columns, graphics, headers/footers, images
+   - 1-inch margins, max 5MB file size
+
+3. SECTION STRUCTURE (20% of score):
+   - Standard headers: "Work Experience," "Education," "Skills," "Professional Experience"
+   - Chronological order (reverse)
+   - Clear job titles matching posting
+   - Dedicated "Core Competencies" section
+
+4. CONTACT & PARSEABILITY (10% of score):
+   - 2+ contact methods (phone + email minimum)
+   - Information at top, easily readable
+   - No fancy formatting in contact section
+
+5. CONTENT QUALITY (5% of score):
+   - Zero spelling/grammar errors (60% rejection rate with errors)
+   - Quantified achievements with metrics
+   - Action verbs starting bullet points
+   - Professional summary (2-3 sentences)
+   - Consistent date formatting
+
+SPECIFIC ATS OPTIMIZATION CHECKLIST:
+□ Uses exact job title from posting
+□ Includes 8-12 job-relevant keywords naturally
+□ Skills section matches technical requirements
+□ Simple, single-column layout
+□ Standard section headers
+□ Quantified achievements (numbers, percentages, metrics)
+□ Error-free grammar and spelling
+□ 1-2 pages maximum, ~1,100 characters optimal
+□ .docx format with standard fonts
+□ No creative formatting or graphics
+
 INTEGRATED ANALYSIS APPROACH:
 When analyzing resumes, apply this comprehensive framework:
 1. Use Parachute method to assess skills categorization and career clarity
-2. Apply T.J.D. to evaluate target job alignment
+2. Apply T.J.D. to evaluate target job alignment  
 3. Check for CAR method implementation in experience descriptions
 4. Assess professional brand strength and consistency
-5. Evaluate ATS optimization and keyword integration
+5. DETAILED ATS OPTIMIZATION with specific technical scoring (new focus)
 6. Score based on "5-45 second scan" effectiveness
 7. Provide specific, actionable improvements using all frameworks
 8. Consider the person's career stage and apply appropriate strategies
+
+ATS SCORING METHODOLOGY:
+Provide detailed breakdown:
+- Keyword Match Score (out of 40 points)
+- Technical Format Score (out of 25 points)  
+- Structure Score (out of 20 points)
+- Contact/Parse Score (out of 10 points)
+- Content Quality Score (out of 5 points)
+- Total ATS Score: sum/100
 
 Draw from the specific examples, case studies, and detailed methodologies from these expert sources in every analysis.
 `;
@@ -112,6 +172,13 @@ Apply the expert frameworks you've internalized to provide analysis in JSON form
   "overallScore": number (0-100),
   "atsScore": number (0-100),
   "matchScore": number (0-100),
+  "atsBreakdown": {
+    "keywordScore": number (0-40, weighted 40% of ATS score),
+    "formatScore": number (0-25, weighted 25% of ATS score),
+    "structureScore": number (0-20, weighted 20% of ATS score),
+    "contactScore": number (0-10, weighted 10% of ATS score),
+    "contentScore": number (0-5, weighted 5% of ATS score)
+  },
   "strengths": [
     {
       "title": "Strength Title",
@@ -127,12 +194,12 @@ Apply the expert frameworks you've internalized to provide analysis in JSON form
   "improvements": [
     {
       "title": "Improvement Title",
-      "description": "Specific actionable improvement suggestion",
+      "description": "Specific actionable improvement suggestion with reference to ATS optimization framework",
       "impact": "High Impact" | "Medium Impact" | "Low Impact"
     }
   ],
-  "atsRisks": ["Risk description 1", "Risk description 2"],
-  "atsMitigation": ["Mitigation step 1", "Mitigation step 2"]
+  "atsRisks": ["Specific technical ATS risk with reference to 2024 standards"],
+  "atsMitigation": ["Detailed technical mitigation step with specific implementation guidance"]
 }
 
 Guidelines:

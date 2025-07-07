@@ -35,10 +35,19 @@ export const improvementItemSchema = z.object({
   impact: z.enum(["High Impact", "Medium Impact", "Low Impact"]),
 });
 
+export const atsBreakdownSchema = z.object({
+  keywordScore: z.number().min(0).max(40),
+  formatScore: z.number().min(0).max(25),
+  structureScore: z.number().min(0).max(20),
+  contactScore: z.number().min(0).max(10),
+  contentScore: z.number().min(0).max(5),
+});
+
 export const resumeAnalysisSchema = z.object({
   overallScore: z.number().min(0).max(100),
   atsScore: z.number().min(0).max(100),
   matchScore: z.number().min(0).max(100),
+  atsBreakdown: atsBreakdownSchema.optional(),
   strengths: z.array(analysisItemSchema),
   weaknesses: z.array(analysisItemSchema),
   improvements: z.array(improvementItemSchema),
