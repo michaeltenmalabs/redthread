@@ -9,7 +9,7 @@ Vercel offers free hosting with custom domains and doesn't require personal info
 2. Sign up at vercel.com (use GitHub OAuth)
 3. Import your repository
 4. Add environment variable: `OPENAI_API_KEY`
-5. Deploy
+5. Deploy automatically
 
 ### Vercel Configuration
 Create `vercel.json`:
@@ -137,7 +137,7 @@ PORT=3000
 ## Custom Domain Setup
 
 Most platforms support custom domains:
-1. Purchase domain from Namecheap, Cloudflare, etc.
+1. Purchase domain from domain registrar
 2. Point DNS to platform's servers
 3. Enable SSL (usually automatic)
 

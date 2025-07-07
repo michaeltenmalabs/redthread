@@ -3,20 +3,20 @@
 ## Fastest Options (5 minutes setup)
 
 ### 1. Vercel (Recommended - Completely Free)
-- Go to vercel.com
-- Sign up with GitHub (no personal info needed)
+- Create account at vercel.com
+- Sign up with GitHub (minimal info needed)
 - Import this project from GitHub
 - Add environment variable: `OPENAI_API_KEY`
 - Get instant URL like: `yourapp.vercel.app`
 
 ### 2. Railway
-- Go to railway.app  
+- Create account at railway.app  
 - Connect GitHub repository
 - Add `OPENAI_API_KEY` in variables
 - Deploy automatically
 
 ### 3. Render
-- Go to render.com
+- Create account at render.com
 - Connect GitHub repository  
 - Build command: `npm run build`
 - Start command: `npm start`
@@ -36,15 +36,15 @@ All files are ready to deploy. Key files:
 3. 5 minutes to set up
 
 ## Custom Domain (Optional)
-- Buy domain from Namecheap/Cloudflare (~$10/year)
+- Buy domain from domain registrar (~$10/year)
 - Point to your hosting platform
 - Most platforms auto-configure SSL
 
-## Anonymous Tips:
-- Use burner email for accounts
-- Buy domain with crypto (Namecheap accepts Bitcoin)
+## Privacy Tips:
+- Use temporary email for accounts
+- Buy domain with crypto if privacy is important
 - Use VPN during setup
-- Consider ProtonMail for email
+- Consider privacy-focused email providers
 
 Your app will be live at a URL like:
 - `yourname.vercel.app`

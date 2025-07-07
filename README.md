@@ -43,12 +43,19 @@ An AI-powered resume analysis tool that provides intelligent insights on resume 
    npm run dev
    ```
 
-5. Open http://localhost:5000
+5. Open http://localhost:3000
 
 ### Production Build
 
+Option 1 - Standard build:
 ```bash
 npm run build
+npm start
+```
+
+Option 2 - Standalone build (no platform dependencies):
+```bash
+npx tsx build.standalone.ts
 npm start
 ```
 
@@ -56,7 +63,7 @@ npm start
 
 - `OPENAI_API_KEY` - Required: Your OpenAI API key
 - `NODE_ENV` - Set to "production" for production builds
-- `PORT` - Server port (default: 5000)
+- `PORT` - Server port (default: 3000)
 
 ## Project Structure
 

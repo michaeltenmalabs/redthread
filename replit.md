@@ -78,10 +78,10 @@ This is a full-stack resume analysis application built with React, Express.js, a
 - **AI Service**: OpenAI GPT-4o API
 - **File Processing**: pdf-parse, mammoth (DOCX parsing)
 - **UI Components**: Radix UI primitives
-- **Development**: Replit-specific tooling and error handling
+- **Development**: Modern development tooling and error handling
 
 ### Development Environment
-- **Replit Integration**: Custom Vite plugins for development
+- **Development Tools**: Vite for fast development builds
 - **Error Handling**: Runtime error modal overlay
 - **Hot Reload**: Vite HMR with Express middleware integration
 
@@ -109,7 +109,8 @@ This is a full-stack resume analysis application built with React, Express.js, a
 
 ## Changelog
 
-- July 06, 2025. Initial setup
+- July 06, 2025: Initial setup and platform cleanup
+- July 06, 2025: Removed platform-specific references for clean deployment
 
 ## User Preferences
 
