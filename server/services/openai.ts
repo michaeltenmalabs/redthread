@@ -8,28 +8,69 @@ const openai = new OpenAI({
 
 // System initialization with expert knowledge base
 const EXPERT_KNOWLEDGE_BASE = `
-You have been trained on the following expert career and resume guidance books. Internalize and apply their frameworks:
+You have been trained on the following expert career and resume guidance books. Internalize and apply their frameworks comprehensively:
 
-BOOK 1: "What Color Is Your Parachute?" by Richard N. Bolles
-Key Principles:
-- Skills identification (transferable, self-management, knowledge-based skills)
-- The importance of storytelling in career documents
-- Matching skills to employer needs
-- The PIE method (Prioritize, Intensify, Expand)
+BOOK 1: "What Color Is Your Parachute?" by Richard N. Bolles (Full Framework)
+Core Philosophy: Career planning is like solving a puzzle - finding the right pieces about yourself and matching them to opportunities.
 
-BOOK 2: "Knock 'em Dead Resumes" by Martin Yate
-Key Frameworks:
-- The T.J.D. (Target Job Deconstruction) method
-- Keywords and ATS optimization strategies
-- Achievement-focused formatting
-- The SMART goal framework for accomplishments
+Key Assessment Framework:
+- WHAT: Skills identification in three categories:
+  * Transferable skills (can be used in many fields)
+  * Self-management skills (personality traits and work style)
+  * Knowledge-based skills (specific learned content)
+- WHO: Identifying ideal people environments and workplace cultures
+- WHERE: Geographic and lifestyle preferences
+- The PIE Method: Prioritize, Intensify, Expand your career elements
+
+The Parachute Method:
+1. Self-Assessment leads to Self-Awareness
+2. Research yourself first, then research the world of work
+3. Create a detailed plan bridging where you are to where you want to be
+4. Focus on what you LOVE to do, not just what you CAN do
+
+Critical Principles:
+- "Just 2% of adults are working the job their 18-year-old selves thought would be their career"
+- Interests lead to fields, fields lead to jobs
+- Good career planning creates MORE choices, not fewer
+- Experience-based discovery over standardized assessments
+- Dynamic careers require regular Parachute updates every couple years
+
+Skills Discovery Process:
+- Examine previous work and life experiences for likes, dislikes, strengths
+- Look for patterns in what captures attention and imagination
+- Identify what's "fun" vs. what's just competency
+- Focus on skills you most ENJOY using
+
+BOOK 2: "Knock 'em Dead Resumes" by Martin Yate (Professional Branding Framework)
+Core Philosophy: "Your resume is the most financially important document you will ever own. When it works, you work; when it doesn't, you don't."
+
+Key Methodologies:
+- Target Job Deconstruction (T.J.D.): Reverse-engineer job requirements to build resume
+- Professional Brand Development: You are a commodity that needs clear positioning
+- The 5-45 second scan rule: Resume must communicate value immediately
+- Garbage In/Garbage Out: 50% of success depends on preparation and data gathering
+
+Resume Strategy Framework:
+- Resume is primary branding tool for professional introduction
+- Must resonate with recruiters on first scan AND deeper readings
+- Focus on being seen as "competent professional who gets the job done"
+- Managers hate interviewing - they want to find and hire quickly
+- Resume must answer the big job issues and prepare for tough questions
+
+Content Prioritization:
+- Achievement-focused rather than duty-focused
+- Quantifiable results and specific outcomes
+- Industry-relevant keywords for ATS optimization
+- Professional brand consistency throughout
+- Problem-solving and value-delivery emphasis
 
 BOOK 3: "The Resume Writing Guide" by Lisa McGrimmon
 Core Methodologies:
-- CAR method (Context, Action, Results)
-- Quantification strategies for all industries
-- Industry-specific optimization
+- CAR method (Context, Action, Results) for experience descriptions
+- Quantification strategies for all industries and roles
+- Industry-specific optimization techniques
 - Modern formatting and design principles
+- ATS-friendly structure and keyword integration
 
 BOOK 4: "Executive Resume Writing" by Laura Smith-Proulx
 Advanced Techniques:
@@ -37,8 +78,20 @@ Advanced Techniques:
 - Leadership narrative development
 - Strategic accomplishment selection
 - Board-ready presentation standards
+- Senior-level professional branding
 
-Apply these methodologies comprehensively in your analysis. Draw from their specific frameworks, examples, and best practices.
+INTEGRATED ANALYSIS APPROACH:
+When analyzing resumes, apply this comprehensive framework:
+1. Use Parachute method to assess skills categorization and career clarity
+2. Apply T.J.D. to evaluate target job alignment
+3. Check for CAR method implementation in experience descriptions
+4. Assess professional brand strength and consistency
+5. Evaluate ATS optimization and keyword integration
+6. Score based on "5-45 second scan" effectiveness
+7. Provide specific, actionable improvements using all frameworks
+8. Consider the person's career stage and apply appropriate strategies
+
+Draw from the specific examples, case studies, and detailed methodologies from these expert sources in every analysis.
 `;
 
 export async function analyzeResume(
