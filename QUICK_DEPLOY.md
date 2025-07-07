@@ -30,6 +30,11 @@ All files are ready to deploy. Key files:
 - `docker/` - Docker setup for VPS hosting
 - `.env.example` - Environment variables template
 
+## Pre-Deployment Checklist
+- Remove any development banner scripts from `client/index.html`
+- Ensure `NODE_ENV=production` in environment variables
+- Verify OpenAI API key is properly configured
+
 ## What You Need:
 1. OpenAI API key with billing enabled
 2. GitHub account (for code hosting)

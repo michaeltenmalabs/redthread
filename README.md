@@ -47,6 +47,10 @@ An AI-powered resume analysis tool that provides intelligent insights on resume 
 
 ### Production Build
 
+**Pre-build checklist:**
+- Remove any development scripts from `client/index.html`
+- Set `NODE_ENV=production`
+
 Option 1 - Standard build:
 ```bash
 npm run build

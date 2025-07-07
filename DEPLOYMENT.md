@@ -6,10 +6,11 @@ Vercel offers free hosting with custom domains and doesn't require personal info
 
 ### Steps:
 1. Create a GitHub repository with your code
-2. Sign up at vercel.com (use GitHub OAuth)
-3. Import your repository
-4. Add environment variable: `OPENAI_API_KEY`
-5. Deploy automatically
+2. Remove any development-only scripts from `client/index.html` if present
+3. Sign up at vercel.com (use GitHub OAuth)
+4. Import your repository
+5. Add environment variable: `OPENAI_API_KEY`
+6. Deploy automatically
 
 ### Vercel Configuration
 Create `vercel.json`:
