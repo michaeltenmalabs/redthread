@@ -6,20 +6,55 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "default_key"
 });
 
+// System initialization with expert knowledge base
+const EXPERT_KNOWLEDGE_BASE = `
+You have been trained on the following expert career and resume guidance books. Internalize and apply their frameworks:
+
+BOOK 1: "What Color Is Your Parachute?" by Richard N. Bolles
+Key Principles:
+- Skills identification (transferable, self-management, knowledge-based skills)
+- The importance of storytelling in career documents
+- Matching skills to employer needs
+- The PIE method (Prioritize, Intensify, Expand)
+
+BOOK 2: "Knock 'em Dead Resumes" by Martin Yate
+Key Frameworks:
+- The T.J.D. (Target Job Deconstruction) method
+- Keywords and ATS optimization strategies
+- Achievement-focused formatting
+- The SMART goal framework for accomplishments
+
+BOOK 3: "The Resume Writing Guide" by Lisa McGrimmon
+Core Methodologies:
+- CAR method (Context, Action, Results)
+- Quantification strategies for all industries
+- Industry-specific optimization
+- Modern formatting and design principles
+
+BOOK 4: "Executive Resume Writing" by Laura Smith-Proulx
+Advanced Techniques:
+- C-level positioning and executive presence
+- Leadership narrative development
+- Strategic accomplishment selection
+- Board-ready presentation standards
+
+Apply these methodologies comprehensively in your analysis. Draw from their specific frameworks, examples, and best practices.
+`;
+
 export async function analyzeResume(
   resumeText: string,
   targetJob?: string
 ): Promise<ResumeAnalysisResult> {
   try {
     const prompt = `
-You are an expert resume analyst and career coach. Analyze the following resume and provide a comprehensive assessment.
+Based on your comprehensive knowledge of career development best practices from leading experts, analyze the following resume:
 
 Resume Content:
 ${resumeText}
 
 ${targetJob ? `Target Job/Industry: ${targetJob}` : ""}
 
-Provide your analysis in JSON format with the following structure:
+Apply the expert frameworks you've internalized to provide analysis in JSON format with the following structure:
 {
   "overallScore": number (0-100),
   "atsScore": number (0-100),
@@ -64,7 +99,11 @@ Guidelines:
       messages: [
         {
           role: "system",
-          content: "You are an expert resume analyst. Provide detailed, actionable feedback in the requested JSON format."
+          content: EXPERT_KNOWLEDGE_BASE
+        },
+        {
+          role: "system", 
+          content: "You are an expert resume analyst who has internalized the above career development books. Apply their frameworks comprehensively. Provide detailed, actionable feedback in the requested JSON format."
         },
         {
           role: "user",
