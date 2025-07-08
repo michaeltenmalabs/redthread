@@ -26,7 +26,6 @@
       "package": "com.redthread.career"
     },
     "web": {
-      "favicon": "./assets/favicon.png",
       "bundler": "metro"
     },
     "experiments": {
