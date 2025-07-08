@@ -56,9 +56,13 @@ export default function ResumeAnalysis() {
               </div>
             </div>
             <nav className="hidden md:flex items-center space-x-6">
-              <a href="#" className="text-slate-600 hover:text-primary transition-colors">Resume Analysis</a>
-              <a href="#" className="text-slate-600 hover:text-primary transition-colors">Job Analysis</a>
-              <a href="#" className="text-slate-600 hover:text-primary transition-colors">Contract Review</a>
+              <span className="text-primary font-medium">Resume Analysis</span>
+              <Link href="/job-analysis">
+                <span className="text-slate-600 hover:text-primary transition-colors cursor-pointer">Job Analysis</span>
+              </Link>
+              <Link href="/contract-analysis">
+                <span className="text-slate-600 hover:text-primary transition-colors cursor-pointer">Contract Analysis</span>
+              </Link>
             </nav>
             <div className="flex items-center space-x-4">
               <Button className="bg-primary text-white hover:bg-blue-700">

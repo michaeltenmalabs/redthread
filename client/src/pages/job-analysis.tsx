@@ -55,33 +55,39 @@ export default function JobAnalysis() {
   };
 
   return (
-    <div className="container mx-auto py-8 px-4 max-w-4xl">
-      {/* Navigation */}
-      <div className="mb-8 flex gap-4">
-        <Link href="/resume-analysis">
-          <Button variant="outline" className="flex items-center gap-2">
-            <FileText className="h-4 w-4" />
-            Resume Analysis
-          </Button>
-        </Link>
-        <Button variant="default" className="flex items-center gap-2">
-          <Briefcase className="h-4 w-4" />
-          Job Analysis
-        </Button>
-        <Link href="/contract-analysis">
-          <Button variant="outline" className="flex items-center gap-2">
-            <ScrollText className="h-4 w-4" />
-            Contract Analysis
-          </Button>
-        </Link>
-      </div>
+    <div className="min-h-screen bg-slate-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                  <Briefcase className="text-white text-sm" />
+                </div>
+                <h1 className="text-xl font-bold text-slate-900">RedThread</h1>
+              </div>
+            </div>
+            <nav className="hidden md:flex items-center space-x-6">
+              <Link href="/resume-analysis">
+                <span className="text-slate-600 hover:text-primary transition-colors cursor-pointer">Resume Analysis</span>
+              </Link>
+              <span className="text-primary font-medium">Job Analysis</span>
+              <Link href="/contract-analysis">
+                <span className="text-slate-600 hover:text-primary transition-colors cursor-pointer">Contract Analysis</span>
+              </Link>
+            </nav>
+          </div>
+        </div>
+      </header>
 
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Job Posting Analysis</h1>
-        <p className="text-muted-foreground">
-          Analyze job postings to uncover hidden concerns, missing information, and compensation insights.
-        </p>
-      </div>
+      <div className="container mx-auto py-8 px-4 max-w-4xl">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold mb-2">Job Posting Analysis</h1>
+          <p className="text-muted-foreground">
+            Analyze job postings to uncover hidden concerns, missing information, and compensation insights.
+          </p>
+        </div>
 
       <div className="grid gap-6">
         {/* Input Section */}
@@ -240,6 +246,7 @@ export default function JobAnalysis() {
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }
