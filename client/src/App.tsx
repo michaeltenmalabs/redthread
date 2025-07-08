@@ -12,16 +12,20 @@ import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
-    <Layout>
-      <Switch>
-        <Route path="/" component={ResumeAnalysis} />
-        <Route path="/resume-analysis" component={ResumeAnalysis} />
-        <Route path="/job-analysis" component={JobAnalysis} />
-        <Route path="/contract-analysis" component={ContractAnalysis} />
-        <Route path="/mobile-preview" component={MobilePreview} />
-        <Route component={NotFound} />
-      </Switch>
-    </Layout>
+    <Switch>
+      <Route path="/mobile-preview" component={MobilePreview} />
+      <Route>
+        <Layout>
+          <Switch>
+            <Route path="/" component={ResumeAnalysis} />
+            <Route path="/resume-analysis" component={ResumeAnalysis} />
+            <Route path="/job-analysis" component={JobAnalysis} />
+            <Route path="/contract-analysis" component={ContractAnalysis} />
+            <Route component={NotFound} />
+          </Switch>
+        </Layout>
+      </Route>
+    </Switch>
   );
 }
 

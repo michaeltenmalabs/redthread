@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Layout } from '@/components/layout/layout';
 
 type PreviewScreen = 'landing' | 'questionnaire' | 'paywall' | 'dashboard';
 
@@ -7,10 +6,15 @@ export default function MobilePreview() {
   const [currentScreen, setCurrentScreen] = useState<PreviewScreen>('landing');
 
   return (
-    <Layout>
       <div className="min-h-screen bg-gray-50 py-8">
         <div className="max-w-4xl mx-auto px-4">
           <div className="text-center mb-8">
+            <div className="flex items-center justify-between mb-6">
+              <a href="/" className="text-blue-600 hover:text-blue-800 font-medium">
+                ← Back to RedThread
+              </a>
+              <span></span>
+            </div>
             <h1 className="text-3xl font-bold text-gray-900 mb-4">
               RedThread Mobile App Preview
             </h1>
@@ -54,7 +58,6 @@ export default function MobilePreview() {
           </div>
         </div>
       </div>
-    </Layout>
   );
 }
 
