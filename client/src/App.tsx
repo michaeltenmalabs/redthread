@@ -8,12 +8,14 @@ import ResumeAnalysis from "@/pages/resume-analysis";
 import JobAnalysis from "@/pages/job-analysis";
 import ContractAnalysis from "@/pages/contract-analysis";
 import MobilePreview from "@/pages/mobile-preview";
+import MobilePreview2 from "@/pages/mobile-preview-2";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/mobile-preview" component={MobilePreview} />
+      <Route path="/mobile-preview-2" component={MobilePreview2} />
       <Route>
         <Layout>
           <Switch>
