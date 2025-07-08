@@ -77,6 +77,11 @@ export default function JobAnalysis() {
                 <span className="text-slate-600 hover:text-primary transition-colors cursor-pointer">Contract Analysis</span>
               </Link>
             </nav>
+            <div className="flex items-center space-x-4">
+              <Button className="bg-primary text-white hover:bg-blue-700">
+                Sign In
+              </Button>
+            </div>
           </div>
         </div>
       </header>

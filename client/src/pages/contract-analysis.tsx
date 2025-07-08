@@ -93,6 +93,11 @@ export default function ContractAnalysis() {
               </Link>
               <span className="text-primary font-medium">Contract Analysis</span>
             </nav>
+            <div className="flex items-center space-x-4">
+              <Button className="bg-primary text-white hover:bg-blue-700">
+                Sign In
+              </Button>
+            </div>
           </div>
         </div>
       </header>
