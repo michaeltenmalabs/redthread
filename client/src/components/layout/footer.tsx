@@ -27,7 +27,7 @@ export function Footer() {
         <Separator className="my-4" />
         
         <div className="text-center text-xs text-muted-foreground">
-          © 2025 RedThread. AI-powered career insights for informed decisions.
+          © 2025 RedThread. All rights reserved.
         </div>
       </div>
     </footer>
