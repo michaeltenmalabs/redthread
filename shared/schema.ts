@@ -96,3 +96,29 @@ export const jobAnalysisSchema = z.object({
 export type JobAnalysisResult = z.infer<typeof jobAnalysisSchema>;
 export type JobAnalysisItem = z.infer<typeof jobAnalysisItemSchema>;
 export type CompBenchmark = z.infer<typeof compBenchmarkSchema>;
+
+// Contract Analysis Schema
+export const concerningClauseSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  riskLevel: z.enum(["High", "Medium", "Low"]),
+  plainLanguage: z.string(),
+});
+
+export const jurisdictionalNoteSchema = z.object({
+  jurisdiction: z.string(),
+  implications: z.string(),
+  enforceability: z.enum(["Likely Enforceable", "Questionable", "Likely Unenforceable"]),
+});
+
+export const contractAnalysisSchema = z.object({
+  overallRiskScore: z.number().min(0).max(10),
+  concerningClauses: z.array(concerningClauseSchema),
+  jurisdictionalNotes: z.array(jurisdictionalNoteSchema),
+  questionsToAsk: z.array(z.string()),
+  summary: z.string(),
+});
+
+export type ContractAnalysisResult = z.infer<typeof contractAnalysisSchema>;
+export type ConcerningClause = z.infer<typeof concerningClauseSchema>;
+export type JurisdictionalNote = z.infer<typeof jurisdictionalNoteSchema>;

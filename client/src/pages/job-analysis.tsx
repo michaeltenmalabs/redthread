@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { AlertTriangle, CheckCircle, DollarSign, MessageSquare } from "lucide-react";
+import { AlertTriangle, CheckCircle, DollarSign, MessageSquare, ScrollText } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { JobAnalysisResult } from "@shared/schema";
 
@@ -68,6 +68,12 @@ export default function JobAnalysis() {
           <Briefcase className="h-4 w-4" />
           Job Analysis
         </Button>
+        <Link href="/contract-analysis">
+          <Button variant="outline" className="flex items-center gap-2">
+            <ScrollText className="h-4 w-4" />
+            Contract Analysis
+          </Button>
+        </Link>
       </div>
 
       <div className="mb-8">

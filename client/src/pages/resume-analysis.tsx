@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FileUpload } from "@/components/file-upload";
 import { AnalysisResults } from "@/components/analysis-results";
-import { FileText, Download, Share2, Sparkles, Bot, Target, Briefcase } from "lucide-react";
+import { FileText, Download, Share2, Sparkles, Bot, Target, Briefcase, ScrollText } from "lucide-react";
 import { Link } from "wouter";
 import type { ResumeAnalysis } from "@shared/schema";
 

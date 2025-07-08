@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { analyzeResume } from "./services/openai";
 import { analyzeJobPosting } from "./services/job-analysis";
+import { analyzeContract } from "./services/contract-analysis";
 import { parseResumeFile } from "./services/resume-parser";
 import { insertResumeAnalysisSchema } from "@shared/schema";
 import multer from "multer";
@@ -128,6 +129,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Job analysis error:", error);
       res.status(500).json({ error: error.message || "Failed to analyze job posting" });
+    }
+  });
+
+  // Analyze contract
+  app.post("/api/analyze-contract", async (req, res) => {
+    try {
+      const { contractText, jurisdiction } = req.body;
+      
+      if (!contractText || typeof contractText !== 'string') {
+        return res.status(400).json({ error: "Contract text is required" });
+      }
+
+      const analysis = await analyzeContract(contractText.trim(), jurisdiction?.trim());
+      res.json(analysis);
+    } catch (error: any) {
+      console.error("Contract analysis error:", error);
+      res.status(500).json({ error: error.message || "Failed to analyze contract" });
     }
   });
 

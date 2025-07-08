@@ -6,6 +6,7 @@ This is a full-stack career clarity application "RedThread" built with React, Ex
 
 1. **Resume Analysis**: Upload resumes (PDF, DOCX, TXT) for AI-powered analysis including ATS compatibility scores, strengths, weaknesses, and improvement suggestions
 2. **Job Posting Analysis**: Analyze job postings to uncover hidden concerns, missing information, compensation insights, and smart interview questions
+3. **Contract Analysis**: Analyze employment contracts and offer letters to identify concerning clauses, jurisdictional implications, and get plain-language explanations
 
 ## System Architecture
 
@@ -58,6 +59,12 @@ This is a full-stack career clarity application "RedThread" built with React, Ex
   - Red flag identification (missing salary, unrealistic requirements)
   - Smart interview questions generation
   - Positive signals and concerns analysis
+- **Contract Analysis Types**:
+  - Risk scoring (0-10) for overall contract assessment
+  - Concerning clause identification (IP assignment, non-compete, arbitration)
+  - Jurisdictional enforceability analysis
+  - Plain-language translation of complex legal terms
+  - Strategic negotiation questions
 
 ## Data Flow
 
@@ -123,6 +130,7 @@ This is a full-stack career clarity application "RedThread" built with React, Ex
 - July 07, 2025: Enhanced ATS optimization with detailed technical scoring criteria
 - July 07, 2025: Integrated expert knowledge base from career development books
 - July 07, 2025: **Added Job Analysis module** - Full functionality for analyzing job postings with scoring, compensation benchmarking, and smart questions
+- July 08, 2025: **Added Contract Analysis module** - Legal contract analysis with concerning clause detection, jurisdictional assessment, and plain-language explanations
 
 ## User Preferences
 
