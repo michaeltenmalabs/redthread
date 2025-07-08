@@ -134,18 +134,19 @@ function Homepage({ setStep, hasResume }: { setStep: (step: FlowStep) => void; h
               onClick={() => setStep(feature.action as FlowStep)}
               className="bg-white border border-gray-200 rounded-xl p-4 cursor-pointer hover:shadow-md transition-shadow"
             >
-              <div className="flex items-start justify-between">
-                <div className="flex items-start">
-                  <span className="text-2xl mr-3">{feature.icon}</span>
-                  <div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center flex-1">
+                  <span className="text-2xl mr-3 flex-shrink-0">{feature.icon}</span>
+                  <div className="flex-1">
                     <h3 className="font-semibold text-gray-900 text-sm">{feature.title}</h3>
                     <p className="text-gray-600 text-xs">{feature.description}</p>
                   </div>
                 </div>
-                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                <span className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ml-3 flex-shrink-0 ${
                   feature.badge === 'Ready' ? 'bg-green-100 text-green-700' :
                   feature.badge === 'New' ? 'bg-blue-100 text-blue-700' :
                   feature.badge === 'Need Resume' ? 'bg-orange-100 text-orange-700' :
+                  feature.badge === 'Start Here' ? 'bg-blue-100 text-blue-700' :
                   'bg-gray-100 text-gray-700'
                 }`}>
                   {feature.badge}
