@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import ResumeAnalysis from "@/pages/resume-analysis";
+import JobAnalysis from "@/pages/job-analysis";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -11,6 +12,7 @@ function Router() {
     <Switch>
       <Route path="/" component={ResumeAnalysis} />
       <Route path="/resume-analysis" component={ResumeAnalysis} />
+      <Route path="/job-analysis" component={JobAnalysis} />
       <Route component={NotFound} />
     </Switch>
   );

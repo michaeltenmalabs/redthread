@@ -2,7 +2,10 @@
 
 ## Overview
 
-This is a full-stack resume analysis application built with React, Express.js, and TypeScript. The application allows users to upload resumes in various formats (PDF, DOCX, TXT) and receive AI-powered analysis including ATS compatibility scores, strengths, weaknesses, and improvement suggestions.
+This is a full-stack career clarity application "RedThread" built with React, Express.js, and TypeScript. The application provides intelligent, structured insights on critical career areas:
+
+1. **Resume Analysis**: Upload resumes (PDF, DOCX, TXT) for AI-powered analysis including ATS compatibility scores, strengths, weaknesses, and improvement suggestions
+2. **Job Posting Analysis**: Analyze job postings to uncover hidden concerns, missing information, compensation insights, and smart interview questions
 
 ## System Architecture
 
@@ -41,14 +44,20 @@ This is a full-stack resume analysis application built with React, Express.js, a
 4. **Data Storage**: Structured analysis results stored in PostgreSQL
 
 #### AI Integration
-- **Provider**: OpenAI GPT-4o model
-- **Analysis Types**: 
+- **Provider**: OpenAI GPT-4o model with expert knowledge base
+- **Resume Analysis Types**: 
   - Overall resume scoring (0-100)
-  - ATS compatibility assessment
+  - Detailed ATS compatibility assessment with technical scoring
   - Job match scoring
   - Strengths and weaknesses identification
   - Actionable improvement suggestions
   - ATS risk assessment and mitigation
+- **Job Analysis Types**:
+  - Job quality scoring (0-10) based on transparency and candidate-friendliness
+  - Compensation benchmarking by location
+  - Red flag identification (missing salary, unrealistic requirements)
+  - Smart interview questions generation
+  - Positive signals and concerns analysis
 
 ## Data Flow
 
@@ -111,6 +120,9 @@ This is a full-stack resume analysis application built with React, Express.js, a
 
 - July 06, 2025: Initial setup and platform cleanup
 - July 06, 2025: Removed platform-specific references for clean deployment
+- July 07, 2025: Enhanced ATS optimization with detailed technical scoring criteria
+- July 07, 2025: Integrated expert knowledge base from career development books
+- July 07, 2025: **Added Job Analysis module** - Full functionality for analyzing job postings with scoring, compensation benchmarking, and smart questions
 
 ## User Preferences
 

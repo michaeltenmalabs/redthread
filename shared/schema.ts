@@ -72,3 +72,27 @@ export type InsertResumeAnalysis = z.infer<typeof insertResumeAnalysisSchema>;
 export type AnalysisItem = z.infer<typeof analysisItemSchema>;
 export type ImprovementItem = z.infer<typeof improvementItemSchema>;
 export type ResumeAnalysisResult = z.infer<typeof resumeAnalysisSchema>;
+
+// Job Analysis Schema
+export const jobAnalysisItemSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+});
+
+export const compBenchmarkSchema = z.object({
+  range: z.string(),
+  source: z.string(),
+  notes: z.string().optional(),
+});
+
+export const jobAnalysisSchema = z.object({
+  overallScore: z.number().min(0).max(10),
+  strengths: z.array(jobAnalysisItemSchema),
+  concerns: z.array(jobAnalysisItemSchema),
+  questionsToAsk: z.array(z.string()),
+  compBenchmark: compBenchmarkSchema.optional(),
+});
+
+export type JobAnalysisResult = z.infer<typeof jobAnalysisSchema>;
+export type JobAnalysisItem = z.infer<typeof jobAnalysisItemSchema>;
+export type CompBenchmark = z.infer<typeof compBenchmarkSchema>;

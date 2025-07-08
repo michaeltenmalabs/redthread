@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { analyzeResume } from "./services/openai";
+import { analyzeJobPosting } from "./services/job-analysis";
 import { parseResumeFile } from "./services/resume-parser";
 import { insertResumeAnalysisSchema } from "@shared/schema";
 import multer from "multer";
@@ -110,6 +111,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const errorMessage = error instanceof Error ? error.message : "Failed to analyze resume";
       res.status(500).json({ error: errorMessage });
+    }
+  });
+
+  // Analyze job posting
+  app.post("/api/analyze-job", async (req, res) => {
+    try {
+      const { jobPost, location } = req.body;
+      
+      if (!jobPost || typeof jobPost !== 'string') {
+        return res.status(400).json({ error: "Job posting text is required" });
+      }
+
+      const analysis = await analyzeJobPosting(jobPost.trim(), location?.trim());
+      res.json(analysis);
+    } catch (error: any) {
+      console.error("Job analysis error:", error);
+      res.status(500).json({ error: error.message || "Failed to analyze job posting" });
     }
   });
 
