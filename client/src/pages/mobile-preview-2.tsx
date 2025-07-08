@@ -492,272 +492,285 @@ function RebrandOptions({ setStep }: { setStep: (step: FlowStep) => void }) {
   );
 }
 
-// Step 5: PDF Edit View (DocuSign-like)
+// Step 5: PDF Edit View (Actual Resume with Highlights)
 function PDFEditStep({ setStep }: { setStep: (step: FlowStep) => void }) {
   const [currentEdit, setCurrentEdit] = useState(0);
   const [editDecisions, setEditDecisions] = useState<Array<'pending' | 'confirmed' | 'reverted' | 'modified'>>([
     'pending', 'pending', 'pending', 'pending'
   ]);
-  const [showModifyInput, setShowModifyInput] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [modifyText, setModifyText] = useState('');
 
   const edits = [
     {
+      id: 1,
       type: 'Bullet Point Enhancement',
       original: 'Responsible for managing team projects and ensuring deliverables',
       suggested: 'Led 5-person cross-functional team to deliver 3 major product features, reducing time-to-market by 40%',
       reason: 'Added specific metrics and impact. "Led" is stronger than "responsible for"',
-      impact: 'High - Shows leadership and quantified results',
-      section: 'Experience',
-      pageLocation: 'Page 1, line 12'
+      impact: 'High'
     },
     {
+      id: 2,
       type: 'Keyword Addition',
       original: 'Built web applications using modern frameworks',
       suggested: 'Built scalable web applications using React, Node.js, and AWS, serving 50K+ daily active users',
       reason: 'Added specific technologies and scale metrics for ATS optimization',
-      impact: 'High - Improves keyword matching and shows scale',
-      section: 'Experience',
-      pageLocation: 'Page 1, line 15'
+      impact: 'High'
     },
     {
+      id: 3,
       type: 'Action Verb Improvement',
       original: 'Worked on improving system performance',
       suggested: 'Optimized system performance through database indexing and caching, achieving 60% faster load times',
       reason: 'Replaced weak "worked on" with specific action and quantified outcome',
-      impact: 'Medium - Shows technical depth and results',
-      section: 'Experience',
-      pageLocation: 'Page 1, line 18'
+      impact: 'Medium'
     },
     {
+      id: 4,
       type: 'Skills Section Update',
       original: 'Programming Languages: JavaScript, Python',
       suggested: 'Programming Languages: JavaScript (ES6+), Python, TypeScript • Frameworks: React, Node.js, Express • Cloud: AWS, Docker',
       reason: 'Expanded with specific versions and added relevant frameworks for PM-tech roles',
-      impact: 'Medium - Better keyword coverage for technical PM roles',
-      section: 'Skills',
-      pageLocation: 'Page 2, line 3'
+      impact: 'Medium'
     }
   ];
 
+  const handleHighlightClick = (editIndex: number) => {
+    setCurrentEdit(editIndex);
+    setShowEditModal(true);
+    setModifyText(edits[editIndex].original);
+  };
+
   const handleDecision = (decision: 'confirmed' | 'reverted' | 'modified') => {
-    if (decision === 'modified') {
-      setShowModifyInput(true);
-      setModifyText(edits[currentEdit].original);
-      return;
-    }
-    
     const newDecisions = [...editDecisions];
     newDecisions[currentEdit] = decision;
     setEditDecisions(newDecisions);
+    setShowEditModal(false);
     
-    if (currentEdit < edits.length - 1) {
-      setCurrentEdit(currentEdit + 1);
+    // Auto-advance to next pending edit
+    const nextPendingIndex = editDecisions.findIndex((decision, index) => 
+      index > currentEdit && decision === 'pending'
+    );
+    if (nextPendingIndex !== -1) {
+      setTimeout(() => {
+        setCurrentEdit(nextPendingIndex);
+        setShowEditModal(true);
+        setModifyText(edits[nextPendingIndex].original);
+      }, 500);
     }
   };
 
-  const handleModifySubmit = () => {
-    const newDecisions = [...editDecisions];
-    newDecisions[currentEdit] = 'modified';
-    setEditDecisions(newDecisions);
-    setShowModifyInput(false);
-    setModifyText('');
-    
-    if (currentEdit < edits.length - 1) {
-      setCurrentEdit(currentEdit + 1);
-    }
-  };
-
-  const currentEditData = edits[currentEdit];
   const isComplete = editDecisions.every(decision => decision !== 'pending');
+  const currentEditData = edits[currentEdit];
+
+  const renderResumeText = (text: string, editId: number) => {
+    const decision = editDecisions[editId - 1];
+    const edit = edits[editId - 1];
+    
+    if (decision === 'confirmed') {
+      return <span className="bg-green-100 border border-green-300 rounded px-1">{edit.suggested}</span>;
+    } else if (decision === 'reverted') {
+      return <span className="bg-red-100 border border-red-300 rounded px-1">{edit.original}</span>;
+    } else if (decision === 'modified') {
+      return <span className="bg-orange-100 border border-orange-300 rounded px-1">{modifyText}</span>;
+    } else {
+      return (
+        <span 
+          className="bg-yellow-200 border-2 border-yellow-400 rounded px-1 cursor-pointer hover:bg-yellow-300 transition-colors"
+          onClick={() => handleHighlightClick(editId - 1)}
+        >
+          {text}
+        </span>
+      );
+    }
+  };
 
   return (
     <div className="h-full flex flex-col bg-white">
       <div className="px-6 pt-12 pb-4 border-b">
-        <h2 className="text-lg font-bold text-gray-900">DocuSign-Style PDF Review</h2>
-        <p className="text-sm text-gray-600">Review and sign off on each AI change</p>
+        <h2 className="text-lg font-bold text-gray-900">Review Resume Changes</h2>
+        <p className="text-sm text-gray-600">Tap highlighted text to review AI suggestions</p>
       </div>
       
-      <div className="flex-1 overflow-y-auto p-6">
-        {!isComplete ? (
-          <div className="space-y-6">
-            {/* Progress Bar */}
-            <div className="bg-blue-50 rounded-xl p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium">Document Review Progress</span>
-                <span className="text-sm text-gray-600">{currentEdit + 1}/{edits.length}</span>
-              </div>
-              <div className="w-full bg-blue-200 rounded-full h-2">
-                <div 
-                  className="bg-blue-600 h-2 rounded-full transition-all duration-300" 
-                  style={{width: `${((currentEdit + 1) / edits.length) * 100}%`}}
-                ></div>
-              </div>
+      <div className="flex-1 overflow-y-auto">
+        {/* Resume Document View */}
+        <div className="p-6 bg-gray-50">
+          <div className="bg-white rounded-lg p-6 shadow-sm border max-w-full">
+            {/* Resume Header */}
+            <div className="text-center mb-6 pb-4 border-b">
+              <h1 className="text-xl font-bold text-gray-900">SARAH JOHNSON</h1>
+              <p className="text-sm text-gray-600">Senior Product Manager</p>
+              <p className="text-xs text-gray-500">sarah.johnson@email.com • (555) 123-4567 • LinkedIn/sarahjohnson</p>
             </div>
 
-            {/* Document Context */}
-            <div className="bg-gray-50 rounded-xl p-4">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="font-semibold text-gray-900">{currentEditData.type}</h3>
-                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
-                  {currentEditData.section}
-                </span>
-              </div>
-              <p className="text-xs text-gray-600 mb-2">{currentEditData.pageLocation}</p>
-              <p className="text-sm text-gray-700 mb-3">{currentEditData.reason}</p>
-              <div className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded inline-block">
-                Impact: {currentEditData.impact}
-              </div>
-            </div>
-
-            {/* DocuSign-style Before/After Comparison */}
-            <div className="border-2 border-yellow-300 rounded-xl p-4 bg-yellow-50">
-              <div className="flex items-center mb-3">
-                <div className="w-6 h-6 bg-yellow-400 rounded-full flex items-center justify-center mr-3">
-                  <span className="text-white text-xs font-bold">!</span>
+            {/* Experience Section */}
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-3 border-b pb-1">EXPERIENCE</h2>
+              
+              <div className="mb-4">
+                <div className="flex justify-between items-start mb-2">
+                  <div>
+                    <h3 className="font-semibold text-gray-900">Product Manager</h3>
+                    <p className="text-sm text-gray-700">TechCorp Inc.</p>
+                  </div>
+                  <span className="text-sm text-gray-600">2022 - Present</span>
                 </div>
-                <span className="text-sm font-medium text-gray-900">Action Required: Review this change</span>
+                <ul className="text-sm text-gray-700 space-y-1 ml-4">
+                  <li>• {renderResumeText('Responsible for managing team projects and ensuring deliverables', 1)}</li>
+                  <li>• {renderResumeText('Built web applications using modern frameworks', 2)}</li>
+                  <li>• {renderResumeText('Worked on improving system performance', 3)}</li>
+                  <li>• Collaborated with cross-functional teams to define product requirements</li>
+                </ul>
+              </div>
+
+              <div className="mb-4">
+                <div className="flex justify-between items-start mb-2">
+                  <div>
+                    <h3 className="font-semibold text-gray-900">Junior Product Manager</h3>
+                    <p className="text-sm text-gray-700">StartupCo</p>
+                  </div>
+                  <span className="text-sm text-gray-600">2020 - 2022</span>
+                </div>
+                <ul className="text-sm text-gray-700 space-y-1 ml-4">
+                  <li>• Assisted in product roadmap planning and feature prioritization</li>
+                  <li>• Conducted user research and analyzed customer feedback</li>
+                  <li>• Supported launch of 3 major product features</li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Skills Section */}
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-3 border-b pb-1">SKILLS</h2>
+              <div className="text-sm text-gray-700">
+                <p>• {renderResumeText('Programming Languages: JavaScript, Python', 4)}</p>
+                <p>• Product Management: Roadmap Planning, User Research, A/B Testing</p>
+                <p>• Tools: Figma, Jira, Confluence, Google Analytics</p>
+              </div>
+            </div>
+
+            {/* Education Section */}
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900 mb-3 border-b pb-1">EDUCATION</h2>
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="font-semibold text-gray-900">Bachelor of Science in Computer Science</h3>
+                  <p className="text-sm text-gray-700">University of California, Berkeley</p>
+                </div>
+                <span className="text-sm text-gray-600">2016 - 2020</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Progress Indicator */}
+        <div className="px-6 py-3 bg-blue-50 border-b">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-gray-900">
+              Changes reviewed: {editDecisions.filter(d => d !== 'pending').length}/{edits.length}
+            </span>
+            <div className="flex space-x-1">
+              {edits.map((_, index) => (
+                <div
+                  key={index}
+                  className={`w-3 h-3 rounded-full ${
+                    editDecisions[index] === 'confirmed' ? 'bg-green-500' :
+                    editDecisions[index] === 'reverted' ? 'bg-red-500' :
+                    editDecisions[index] === 'modified' ? 'bg-orange-500' :
+                    'bg-gray-300'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Edit Modal */}
+      {showEditModal && (
+        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-end z-50">
+          <div className="bg-white rounded-t-2xl w-full max-h-[80%] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-bold text-gray-900">{currentEditData.type}</h3>
+                <button 
+                  onClick={() => setShowEditModal(false)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  ✕
+                </button>
               </div>
               
               <div className="space-y-4">
-                <div className="bg-white rounded-lg p-3 border border-red-200">
-                  <div className="flex items-center mb-2">
-                    <div className="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
-                    <span className="text-xs font-medium text-red-800">CURRENT TEXT</span>
-                  </div>
-                  <div className="text-sm text-gray-800 font-mono bg-gray-50 p-2 rounded">
-                    {currentEditData.original}
-                  </div>
+                <div className="bg-gray-50 rounded-lg p-3">
+                  <p className="text-sm text-gray-700 mb-2">{currentEditData.reason}</p>
+                  <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                    Impact: {currentEditData.impact}
+                  </span>
                 </div>
-                
-                <div className="bg-white rounded-lg p-3 border border-green-200">
-                  <div className="flex items-center mb-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
-                    <span className="text-xs font-medium text-green-800">PROPOSED CHANGE</span>
-                  </div>
-                  <div className="text-sm text-gray-800 font-mono bg-gray-50 p-2 rounded">
-                    {currentEditData.suggested}
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            {/* Modify Input */}
-            {showModifyInput && (
-              <div className="bg-orange-50 rounded-xl p-4 border border-orange-200">
-                <h4 className="font-semibold text-orange-800 mb-2">Modify Text</h4>
-                <textarea
-                  value={modifyText}
-                  onChange={(e) => setModifyText(e.target.value)}
-                  className="w-full h-24 p-3 border border-orange-300 rounded-lg text-sm resize-none"
-                  placeholder="Enter your custom text..."
-                />
-                <div className="flex gap-2 mt-3">
+                <div className="space-y-3">
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                    <h4 className="text-sm font-medium text-red-800 mb-1">CURRENT</h4>
+                    <p className="text-sm text-gray-800">{currentEditData.original}</p>
+                  </div>
+                  
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                    <h4 className="text-sm font-medium text-green-800 mb-1">AI SUGGESTION</h4>
+                    <p className="text-sm text-gray-800">{currentEditData.suggested}</p>
+                  </div>
+                  
+                  <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
+                    <h4 className="text-sm font-medium text-orange-800 mb-2">CUSTOM EDIT</h4>
+                    <textarea
+                      value={modifyText}
+                      onChange={(e) => setModifyText(e.target.value)}
+                      className="w-full h-20 p-2 border border-orange-300 rounded text-sm resize-none"
+                      placeholder="Write your own version..."
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 mt-6">
                   <button
-                    onClick={handleModifySubmit}
-                    className="flex-1 bg-orange-600 text-white py-2 rounded-lg text-sm font-medium"
+                    onClick={() => handleDecision('confirmed')}
+                    className="bg-green-600 text-white py-3 rounded-lg text-sm font-medium"
                   >
-                    Apply Custom Change
+                    ✓ Use AI
                   </button>
                   <button
-                    onClick={() => setShowModifyInput(false)}
-                    className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg text-sm font-medium"
+                    onClick={() => handleDecision('reverted')}
+                    className="bg-red-600 text-white py-3 rounded-lg text-sm font-medium"
                   >
-                    Cancel
+                    ✗ Keep Original
+                  </button>
+                  <button
+                    onClick={() => handleDecision('modified')}
+                    className="bg-orange-600 text-white py-3 rounded-lg text-sm font-medium"
+                  >
+                    ✏️ Use Custom
                   </button>
                 </div>
-              </div>
-            )}
-
-            {/* DocuSign-style Action Buttons */}
-            <div className="bg-white rounded-xl p-4 border-2 border-blue-200">
-              <h4 className="font-semibold text-gray-900 mb-3">Sign & Approve</h4>
-              <div className="grid grid-cols-1 gap-2">
-                <button
-                  onClick={() => handleDecision('confirmed')}
-                  className="bg-green-600 text-white py-3 rounded-lg text-sm font-medium flex items-center justify-center"
-                >
-                  <span className="mr-2">✓</span>
-                  Approve & Sign Change
-                </button>
-                <button
-                  onClick={() => handleDecision('reverted')}
-                  className="bg-red-600 text-white py-3 rounded-lg text-sm font-medium flex items-center justify-center"
-                >
-                  <span className="mr-2">✗</span>
-                  Reject Change
-                </button>
-                <button
-                  onClick={() => handleDecision('modified')}
-                  className="bg-orange-600 text-white py-3 rounded-lg text-sm font-medium flex items-center justify-center"
-                >
-                  <span className="mr-2">✏️</span>
-                  Modify & Sign
-                </button>
               </div>
             </div>
           </div>
-        ) : (
-          <div className="space-y-6">
-            <div className="bg-green-50 rounded-xl p-4 text-center border-2 border-green-200">
-              <div className="text-3xl mb-2">✅</div>
-              <h3 className="font-semibold text-green-800 mb-1">Document Signed!</h3>
-              <p className="text-sm text-green-700">All changes have been reviewed and approved</p>
-            </div>
-
-            {/* Signature Summary */}
-            <div className="bg-white rounded-xl p-4 border border-gray-200">
-              <h3 className="font-semibold text-gray-900 mb-3">Signature Summary</h3>
-              <div className="space-y-2">
-                {edits.map((edit, index) => (
-                  <div key={index} className="flex items-center justify-between bg-gray-50 rounded-lg p-3">
-                    <div className="flex items-center">
-                      <div className={`w-3 h-3 rounded-full mr-3 ${
-                        editDecisions[index] === 'confirmed' ? 'bg-green-500' :
-                        editDecisions[index] === 'reverted' ? 'bg-red-500' :
-                        'bg-orange-500'
-                      }`}></div>
-                      <span className="text-sm font-medium">{edit.type}</span>
-                    </div>
-                    <div className="text-right">
-                      <span className={`text-xs font-medium ${
-                        editDecisions[index] === 'confirmed' ? 'text-green-600' :
-                        editDecisions[index] === 'reverted' ? 'text-red-600' :
-                        'text-orange-600'
-                      }`}>
-                        {editDecisions[index] === 'confirmed' ? 'Signed' :
-                         editDecisions[index] === 'reverted' ? 'Rejected' : 'Modified'}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="px-6 pb-6">
         {isComplete ? (
-          <div className="space-y-2">
-            <button 
-              onClick={() => setStep('letter-generator')}
-              className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium"
-            >
-              Generate Cover Letters
-            </button>
-            <p className="text-xs text-gray-600 text-center">
-              Your resume is now optimized and ready for applications
-            </p>
-          </div>
+          <button 
+            onClick={() => setStep('letter-generator')}
+            className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium"
+          >
+            Generate Cover Letters
+          </button>
         ) : (
           <div className="text-center">
-            <p className="text-sm text-gray-600 mb-2">
-              Review the highlighted change above to continue
+            <p className="text-sm text-gray-600">
+              Tap the highlighted yellow text above to review changes
             </p>
-            <div className="text-xs text-gray-500">
-              {editDecisions.filter(d => d !== 'pending').length} of {edits.length} changes reviewed
-            </div>
           </div>
         )}
       </div>
