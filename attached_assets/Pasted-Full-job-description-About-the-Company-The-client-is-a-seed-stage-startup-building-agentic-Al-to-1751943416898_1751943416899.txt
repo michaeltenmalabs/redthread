@@ -1,0 +1,57 @@
+Full job description
+About the Company
+
+The client is a seed-stage startup building agentic Al tools to automate and optimize administrative workflows for healthcare providers. Their core product helps home health agencies reduce paperwork, expedite reimbursements, and focus on patient care by automating prior authorizations, eligibility checks, and benefit verification. The team is composed of highly technical ex founders and operators from Stanford, Harvard, MIT, MBB firms, and leading startups.
+
+Roles and Responsibilities:
+
+Lead and grow a high-performing engineering team
+Drive technical direction, architectural design, and prioritization
+Collaborate cross-functionally with operations, product, and Al/ML teams
+Translate healthcare workflows into scalable tech solutions
+Job Requirements:
+
+5+ years of backend engineering experience, ideally at staff level
+Recent technical leadership of engineering teams
+Early-stage startup experience in healthcare or similar sectors
+Proven record building scalable APls, data pipelines, and distributed services
+Strong IC competency with system design and infrastructure experience
+Tools: Docker, AWS, Cl/CD, Datadog, FastAPI, Pydantic, Postgres,
+React, Next.js
+
+Must be based in or willing to relocate to NYC
+CS Degree from top-tier University preferred
+Hybrid team leadership with strong in-person team culture (preferred)
+Background in Al-driven platforms or agentic tools (preferred)
+Job Type: Full-time
+
+Pay: $200,000.00 - $230,000.00 per year
+
+Benefits:
+
+401(k)
+401(k) matching
+Dental insurance
+Employee stock ownership plan
+Flexible spending account
+Health insurance
+Health savings account
+Life insurance
+Paid time off
+Vision insurance
+Application Question(s):
+
+Why are you looking for a new opportunity?
+What are your salary requirements?
+When can you start if offered the position?
+Are you a US Citizen or do you have the ability to work for any employer in the US?
+Ability to Commute:
+
+New York, NY 10016 (Preferred)
+Ability to Relocate:
+
+New York, NY 10016: Relocate before starting work (Preferred)
+Willingness to travel:
+
+25% (Preferred)
+Work Location: Hybrid remote in New York, NY 10016
