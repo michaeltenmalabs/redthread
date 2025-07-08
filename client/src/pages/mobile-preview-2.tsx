@@ -1,123 +1,942 @@
 import React, { useState } from 'react';
 
-type FlowStep = 'upload' | 'feedback' | 'rebrand-setup' | 'rebrand-options' | 'pdf-edit' | 'letter-generator' | 'job-manager';
+type FlowStep = 'homepage' | 'upload' | 'no-resume-flow' | 'questionnaire' | 'ai-builder' | 'feedback' | 'rebrand-setup' | 'rebrand-options' | 'pdf-edit' | 'letter-generator' | 'job-manager' | 'contract-upload' | 'contract-review';
 
 export default function MobilePreview2() {
-  const [currentStep, setCurrentStep] = useState<FlowStep>('upload');
-  const [savedJobs, setSavedJobs] = useState([
-    { id: 1, company: 'Google', role: 'Senior Product Manager', saved: true },
-    { id: 2, company: 'Microsoft', role: 'Principal PM', saved: true }
-  ]);
+  const [step, setStep] = useState<FlowStep>('homepage');
+  const [savedJobs, setSavedJobs] = useState<any[]>([]);
+  const [hasResume, setHasResume] = useState(false);
+
+  const stepTitles = {
+    'homepage': 'Home',
+    'upload': 'Upload',
+    'no-resume-flow': 'No Resume',
+    'questionnaire': 'Questions',
+    'ai-builder': 'AI Builder',
+    'feedback': 'Feedback', 
+    'rebrand-setup': 'Jobs',
+    'rebrand-options': 'Rebrand',
+    'pdf-edit': 'PDF Edit',
+    'letter-generator': 'Letters',
+    'job-manager': 'Manager',
+    'contract-upload': 'Contract',
+    'contract-review': 'Review'
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-4xl mx-auto px-4">
+    <div className="max-w-sm mx-auto bg-gray-100 h-screen">
+      {/* Header Navigation */}
+      <div className="bg-white shadow-sm">
+        <div className="flex overflow-x-auto p-2 space-x-1">
+          {Object.entries(stepTitles).map(([stepKey, title]) => (
+            <button
+              key={stepKey}
+              onClick={() => setStep(stepKey as FlowStep)}
+              className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap ${
+                step === stepKey
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="h-full">
+        {step === 'homepage' && <Homepage setStep={setStep} hasResume={hasResume} />}
+        {step === 'upload' && <UploadStep setStep={setStep} setHasResume={setHasResume} />}
+        {step === 'no-resume-flow' && <NoResumeFlow setStep={setStep} />}
+        {step === 'questionnaire' && <Questionnaire setStep={setStep} />}
+        {step === 'ai-builder' && <AIBuilder setStep={setStep} setHasResume={setHasResume} />}
+        {step === 'feedback' && <FeedbackStep setStep={setStep} />}
+        {step === 'rebrand-setup' && <RebrandSetup setStep={setStep} />}
+        {step === 'rebrand-options' && <RebrandOptions setStep={setStep} />}
+        {step === 'pdf-edit' && <PDFEditStep setStep={setStep} />}
+        {step === 'letter-generator' && <LetterGenerator setStep={setStep} savedJobs={savedJobs} />}
+        {step === 'job-manager' && <JobManager savedJobs={savedJobs} setSavedJobs={setSavedJobs} />}
+        {step === 'contract-upload' && <ContractUpload setStep={setStep} />}
+        {step === 'contract-review' && <ContractReview setStep={setStep} />}
+      </div>
+    </div>
+  );
+}
+
+// Homepage - Landing/Dashboard for all users
+function Homepage({ setStep, hasResume }: { setStep: (step: FlowStep) => void; hasResume: boolean }) {
+  const features = [
+    {
+      icon: '📄',
+      title: 'Resume Analysis',
+      description: 'AI-powered resume optimization with ATS scoring',
+      action: hasResume ? 'feedback' : 'upload',
+      badge: hasResume ? 'Ready' : 'Start Here'
+    },
+    {
+      icon: '💼',
+      title: 'Job Analysis',
+      description: 'Analyze job postings for red flags and opportunities',
+      action: 'rebrand-setup',
+      badge: 'Available'
+    },
+    {
+      icon: '📋',
+      title: 'Contract Review',
+      description: 'Legal contract analysis with risk assessment',
+      action: 'contract-upload',
+      badge: 'New'
+    },
+    {
+      icon: '✉️',
+      title: 'Cover Letters',
+      description: 'AI-generated personalized cover letters',
+      action: 'letter-generator',
+      badge: hasResume ? 'Ready' : 'Need Resume'
+    }
+  ];
+
+  return (
+    <div className="h-full flex flex-col bg-white">
+      <div className="px-6 pt-12 pb-6">
         <div className="text-center mb-8">
-          <div className="flex items-center justify-between mb-6">
-            <a href="/" className="text-blue-600 hover:text-blue-800 font-medium">
-              ← Back to RedThread
-            </a>
-            <span></span>
-          </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">
-            RedThread Complete Flow
-          </h1>
-          <p className="text-gray-600 mb-6">
-            The complete career intelligence workflow
-          </p>
-          
-          {/* Flow Navigation */}
-          <div className="flex justify-center gap-1 mb-8 flex-wrap">
-            {[
-              { id: 'upload', label: '1. Upload' },
-              { id: 'feedback', label: '2. Feedback' },
-              { id: 'rebrand-setup', label: '3. Rebrand' },
-              { id: 'rebrand-options', label: '4. Options' },
-              { id: 'pdf-edit', label: '5. PDF Edit' },
-              { id: 'letter-generator', label: '6. Letters' },
-              { id: 'job-manager', label: '7. Jobs' }
-            ].map((step) => (
-              <button
-                key={step.id}
-                onClick={() => setCurrentStep(step.id as FlowStep)}
-                className={`px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
-                  currentStep === step.id
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white text-gray-700 hover:bg-gray-100'
-                }`}
-              >
-                {step.label}
-              </button>
-            ))}
-          </div>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">RedThread</h1>
+          <p className="text-gray-600">Your AI Career Intelligence Platform</p>
         </div>
 
-        {/* Mobile Frame */}
-        <div className="flex justify-center">
-          <div className="bg-black rounded-[3rem] p-2 shadow-2xl">
-            <div className="bg-white rounded-[2.5rem] w-[375px] h-[812px] overflow-hidden relative">
-              {currentStep === 'upload' && <UploadStep setStep={setCurrentStep} />}
-              {currentStep === 'feedback' && <FeedbackStep setStep={setCurrentStep} />}
-              {currentStep === 'rebrand-setup' && <RebrandSetup setStep={setCurrentStep} />}
-              {currentStep === 'rebrand-options' && <RebrandOptions setStep={setCurrentStep} />}
-              {currentStep === 'pdf-edit' && <PDFEditStep setStep={setCurrentStep} />}
-              {currentStep === 'letter-generator' && <LetterGenerator setStep={setCurrentStep} savedJobs={savedJobs} />}
-              {currentStep === 'job-manager' && <JobManager savedJobs={savedJobs} setSavedJobs={setSavedJobs} />}
+        {/* Quick Stats */}
+        {hasResume && (
+          <div className="bg-blue-50 rounded-xl p-4 mb-6">
+            <h3 className="font-semibold text-blue-900 mb-2">Your Resume Health</h3>
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div>
+                <div className="text-xl font-bold text-blue-600">87%</div>
+                <div className="text-xs text-blue-700">ATS Score</div>
+              </div>
+              <div>
+                <div className="text-xl font-bold text-green-600">5</div>
+                <div className="text-xs text-green-700">Jobs Match</div>
+              </div>
+              <div>
+                <div className="text-xl font-bold text-orange-600">3</div>
+                <div className="text-xs text-orange-700">Improvements</div>
+              </div>
             </div>
           </div>
+        )}
+
+        {/* Main Features */}
+        <div className="space-y-4">
+          {features.map((feature, index) => (
+            <div
+              key={index}
+              onClick={() => setStep(feature.action as FlowStep)}
+              className="bg-white border border-gray-200 rounded-xl p-4 cursor-pointer hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex items-start">
+                  <span className="text-2xl mr-3">{feature.icon}</span>
+                  <div>
+                    <h3 className="font-semibold text-gray-900 text-sm">{feature.title}</h3>
+                    <p className="text-gray-600 text-xs">{feature.description}</p>
+                  </div>
+                </div>
+                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                  feature.badge === 'Ready' ? 'bg-green-100 text-green-700' :
+                  feature.badge === 'New' ? 'bg-blue-100 text-blue-700' :
+                  feature.badge === 'Need Resume' ? 'bg-orange-100 text-orange-700' :
+                  'bg-gray-100 text-gray-700'
+                }`}>
+                  {feature.badge}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Get Started Section */}
+        {!hasResume && (
+          <div className="mt-6 pt-6 border-t">
+            <h3 className="font-semibold text-gray-900 mb-3">First Time Here?</h3>
+            <div className="space-y-2">
+              <button
+                onClick={() => setStep('upload')}
+                className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium"
+              >
+                Upload Your Resume
+              </button>
+              <button
+                onClick={() => setStep('no-resume-flow')}
+                className="w-full bg-gray-200 text-gray-700 py-3 rounded-lg font-medium"
+              >
+                I Don't Have a Resume
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// No Resume Flow
+function NoResumeFlow({ setStep }: { setStep: (step: FlowStep) => void }) {
+  return (
+    <div className="h-full flex flex-col bg-white">
+      <div className="px-6 pt-12 pb-4 border-b">
+        <h2 className="text-lg font-bold text-gray-900">No Resume? No Problem!</h2>
+        <p className="text-sm text-gray-600">Let's build your career profile from scratch</p>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="space-y-6">
+          {/* Option 1: AI Builder */}
+          <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">
+            <div className="flex items-start">
+              <span className="text-2xl mr-3">🤖</span>
+              <div className="flex-1">
+                <h3 className="font-semibold text-blue-900 mb-2">AI Resume Builder</h3>
+                <p className="text-sm text-blue-700 mb-3">
+                  Answer a few questions and let AI create a professional resume for you
+                </p>
+                <div className="text-xs text-blue-600 mb-3">
+                  ⏱️ Takes 5-10 minutes • ✨ Professional results
+                </div>
+                <button
+                  onClick={() => setStep('questionnaire')}
+                  className="w-full bg-blue-600 text-white py-2 rounded-lg font-medium"
+                >
+                  Start AI Builder
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Option 2: Explore Without Resume */}
+          <div className="bg-gray-50 rounded-xl p-4">
+            <div className="flex items-start">
+              <span className="text-2xl mr-3">🔍</span>
+              <div className="flex-1">
+                <h3 className="font-semibold text-gray-900 mb-2">Explore Job Market</h3>
+                <p className="text-sm text-gray-700 mb-3">
+                  Browse job opportunities and analyze postings without a resume
+                </p>
+                <button
+                  onClick={() => setStep('rebrand-setup')}
+                  className="w-full bg-gray-600 text-white py-2 rounded-lg font-medium"
+                >
+                  Browse Jobs
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Option 3: Contract Review */}
+          <div className="bg-green-50 rounded-xl p-4">
+            <div className="flex items-start">
+              <span className="text-2xl mr-3">📋</span>
+              <div className="flex-1">
+                <h3 className="font-semibold text-green-900 mb-2">Review Contracts</h3>
+                <p className="text-sm text-green-700 mb-3">
+                  Upload and analyze employment contracts or offer letters
+                </p>
+                <button
+                  onClick={() => setStep('contract-upload')}
+                  className="w-full bg-green-600 text-white py-2 rounded-lg font-medium"
+                >
+                  Upload Contract
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Why Build a Resume */}
+          <div className="bg-yellow-50 rounded-xl p-4 border border-yellow-200">
+            <h3 className="font-semibold text-yellow-900 mb-2">💡 Why Build a Resume?</h3>
+            <ul className="text-sm text-yellow-800 space-y-1">
+              <li>• Get personalized job recommendations</li>
+              <li>• Generate custom cover letters</li>
+              <li>• Receive ATS optimization tips</li>
+              <li>• Track application success rates</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-6 pb-6">
+        <button
+          onClick={() => setStep('homepage')}
+          className="w-full bg-gray-300 text-gray-700 py-3 rounded-lg font-medium"
+        >
+          Back to Homepage
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Questionnaire for AI Resume Builder
+function Questionnaire({ setStep }: { setStep: (step: FlowStep) => void }) {
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [answers, setAnswers] = useState<any>({});
+
+  const questions = [
+    {
+      id: 'name',
+      question: 'What\'s your full name?',
+      type: 'text',
+      placeholder: 'John Smith'
+    },
+    {
+      id: 'title',
+      question: 'What\'s your target job title?',
+      type: 'text',
+      placeholder: 'Product Manager'
+    },
+    {
+      id: 'experience',
+      question: 'How many years of experience do you have?',
+      type: 'select',
+      options: ['0-1 years', '2-3 years', '4-6 years', '7-10 years', '10+ years']
+    },
+    {
+      id: 'industry',
+      question: 'Which industry interests you most?',
+      type: 'select',
+      options: ['Technology', 'Finance', 'Healthcare', 'Education', 'Marketing', 'Other']
+    },
+    {
+      id: 'skills',
+      question: 'What are your key skills? (separate with commas)',
+      type: 'textarea',
+      placeholder: 'Project management, data analysis, leadership...'
+    }
+  ];
+
+  const handleNext = () => {
+    if (currentQuestion < questions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+    } else {
+      setStep('ai-builder');
+    }
+  };
+
+  const handleBack = () => {
+    if (currentQuestion > 0) {
+      setCurrentQuestion(currentQuestion - 1);
+    }
+  };
+
+  const currentQ = questions[currentQuestion];
+
+  return (
+    <div className="h-full flex flex-col bg-white">
+      <div className="px-6 pt-12 pb-4 border-b">
+        <h2 className="text-lg font-bold text-gray-900">AI Resume Builder</h2>
+        <p className="text-sm text-gray-600">Question {currentQuestion + 1} of {questions.length}</p>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="space-y-6">
+          {/* Progress */}
+          <div className="bg-blue-50 rounded-xl p-4">
+            <div className="w-full bg-blue-200 rounded-full h-2">
+              <div 
+                className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                style={{width: `${((currentQuestion + 1) / questions.length) * 100}%`}}
+              ></div>
+            </div>
+          </div>
+
+          {/* Question */}
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">{currentQ.question}</h3>
+            
+            {currentQ.type === 'text' && (
+              <input
+                type="text"
+                className="w-full p-3 border border-gray-300 rounded-lg"
+                placeholder={currentQ.placeholder}
+                value={answers[currentQ.id] || ''}
+                onChange={(e) => setAnswers({...answers, [currentQ.id]: e.target.value})}
+              />
+            )}
+            
+            {currentQ.type === 'textarea' && (
+              <textarea
+                className="w-full p-3 border border-gray-300 rounded-lg h-24 resize-none"
+                placeholder={currentQ.placeholder}
+                value={answers[currentQ.id] || ''}
+                onChange={(e) => setAnswers({...answers, [currentQ.id]: e.target.value})}
+              />
+            )}
+            
+            {currentQ.type === 'select' && (
+              <div className="space-y-2">
+                {currentQ.options?.map((option) => (
+                  <button
+                    key={option}
+                    onClick={() => setAnswers({...answers, [currentQ.id]: option})}
+                    className={`w-full p-3 text-left border rounded-lg ${
+                      answers[currentQ.id] === option
+                        ? 'border-blue-500 bg-blue-50'
+                        : 'border-gray-300 hover:border-gray-400'
+                    }`}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="px-6 pb-6 space-y-2">
+        <div className="flex gap-2">
+          {currentQuestion > 0 && (
+            <button
+              onClick={handleBack}
+              className="flex-1 bg-gray-300 text-gray-700 py-3 rounded-lg font-medium"
+            >
+              Back
+            </button>
+          )}
+          <button
+            onClick={handleNext}
+            className="flex-1 bg-blue-600 text-white py-3 rounded-lg font-medium"
+            disabled={!answers[currentQ.id]}
+          >
+            {currentQuestion === questions.length - 1 ? 'Build Resume' : 'Next'}
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
-// Step 1: Upload Resume
-function UploadStep({ setStep }: { setStep: (step: FlowStep) => void }) {
-  return (
-    <div className="h-full flex flex-col bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="px-6 pt-16 pb-6">
-        <h1 className="text-xl font-bold text-gray-900 mb-2">Upload Your Resume</h1>
-        <p className="text-sm text-gray-600">Let's start with your current resume for AI analysis</p>
-      </div>
+// AI Builder Results
+function AIBuilder({ setStep, setHasResume }: { setStep: (step: FlowStep) => void; setHasResume: (has: boolean) => void }) {
+  const [isBuilding, setIsBuilding] = useState(true);
 
-      <div className="flex-1 px-6 flex flex-col justify-center">
-        <div className="bg-white rounded-xl p-6 shadow-sm mb-6">
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-            <div className="text-4xl mb-4">📄</div>
-            <h3 className="font-semibold text-gray-900 mb-2">Drop your resume here</h3>
-            <p className="text-sm text-gray-600 mb-4">PDF, DOCX, or TXT format</p>
-            <button className="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium">
-              Choose File
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsBuilding(false);
+      setHasResume(true);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [setHasResume]);
+
+  if (isBuilding) {
+    return (
+      <div className="h-full flex flex-col bg-white">
+        <div className="px-6 pt-12 pb-4 border-b">
+          <h2 className="text-lg font-bold text-gray-900">Building Your Resume</h2>
+          <p className="text-sm text-gray-600">AI is creating your professional resume...</p>
+        </div>
+        
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div className="text-center">
+            <div className="animate-spin w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+            <div className="space-y-2">
+              <p className="text-sm text-gray-600">✓ Analyzing your background</p>
+              <p className="text-sm text-gray-600">✓ Optimizing for ATS systems</p>
+              <p className="text-sm text-gray-600">→ Formatting professional layout</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col bg-white">
+      <div className="px-6 pt-12 pb-4 border-b">
+        <h2 className="text-lg font-bold text-gray-900">Resume Created! 🎉</h2>
+        <p className="text-sm text-gray-600">Your AI-generated resume is ready</p>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="space-y-6">
+          <div className="bg-green-50 rounded-xl p-4 border border-green-200">
+            <h3 className="font-semibold text-green-900 mb-2">Resume Successfully Generated</h3>
+            <div className="text-sm text-green-700 space-y-1">
+              <p>• Professional formatting applied</p>
+              <p>• ATS-optimized keywords included</p>
+              <p>• Skills and experience highlighted</p>
+            </div>
+          </div>
+
+          <div className="bg-blue-50 rounded-xl p-4">
+            <h3 className="font-semibold text-blue-900 mb-2">Initial ATS Score: 87%</h3>
+            <div className="w-full bg-blue-200 rounded-full h-2 mb-2">
+              <div className="bg-blue-600 h-2 rounded-full" style={{width: '87%'}}></div>
+            </div>
+            <p className="text-sm text-blue-700">Great! Your resume passes most ATS filters.</p>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="font-semibold text-gray-900">What's Next?</h3>
+            
+            <button
+              onClick={() => setStep('feedback')}
+              className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium flex items-center justify-center"
+            >
+              <span className="mr-2">📊</span>
+              View Detailed Analysis
+            </button>
+            
+            <button
+              onClick={() => setStep('pdf-edit')}
+              className="w-full bg-green-600 text-white py-3 rounded-lg font-medium flex items-center justify-center"
+            >
+              <span className="mr-2">✏️</span>
+              Review & Edit Resume
+            </button>
+            
+            <button
+              onClick={() => setStep('rebrand-setup')}
+              className="w-full bg-purple-600 text-white py-3 rounded-lg font-medium flex items-center justify-center"
+            >
+              <span className="mr-2">💼</span>
+              Find Matching Jobs
             </button>
           </div>
         </div>
+      </div>
 
-        <div className="bg-white rounded-xl p-4 shadow-sm">
-          <h3 className="font-semibold text-gray-900 mb-3">What happens next?</h3>
-          <div className="space-y-2">
-            <div className="flex items-center text-sm text-gray-700">
-              <span className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center mr-3 text-xs">1</span>
-              AI analyzes your resume for strengths & weaknesses
+      <div className="px-6 pb-6">
+        <button
+          onClick={() => setStep('homepage')}
+          className="w-full bg-gray-300 text-gray-700 py-3 rounded-lg font-medium"
+        >
+          Back to Homepage
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Contract Upload
+function ContractUpload({ setStep }: { setStep: (step: FlowStep) => void }) {
+  const [dragActive, setDragActive] = useState(false);
+
+  return (
+    <div className="h-full flex flex-col bg-white">
+      <div className="px-6 pt-12 pb-4 border-b">
+        <h2 className="text-lg font-bold text-gray-900">Contract Review</h2>
+        <p className="text-sm text-gray-600">Upload employment contracts or offer letters</p>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="space-y-6">
+          {/* Upload Area */}
+          <div 
+            className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
+              dragActive ? 'border-blue-500 bg-blue-50' : 'border-gray-300'
+            }`}
+            onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => { e.preventDefault(); setDragActive(false); }}
+          >
+            <div className="text-4xl mb-4">📋</div>
+            <h3 className="font-semibold text-gray-900 mb-2">Upload Contract</h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Drag and drop your contract file or click to browse
+            </p>
+            <button 
+              onClick={() => setStep('contract-review')}
+              className="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium"
+            >
+              Choose File
+            </button>
+            <p className="text-xs text-gray-500 mt-3">
+              Supports PDF, Word, and text files
+            </p>
+          </div>
+
+          {/* What We Analyze */}
+          <div className="bg-gray-50 rounded-xl p-4">
+            <h3 className="font-semibold text-gray-900 mb-3">What We Analyze</h3>
+            <div className="space-y-2 text-sm text-gray-700">
+              <div className="flex items-start">
+                <span className="text-red-500 mr-2">⚠️</span>
+                <span>Concerning clauses (non-compete, IP assignment)</span>
+              </div>
+              <div className="flex items-start">
+                <span className="text-blue-500 mr-2">📍</span>
+                <span>Jurisdictional enforceability</span>
+              </div>
+              <div className="flex items-start">
+                <span className="text-green-500 mr-2">✅</span>
+                <span>Benefits and compensation analysis</span>
+              </div>
+              <div className="flex items-start">
+                <span className="text-purple-500 mr-2">💡</span>
+                <span>Negotiation recommendations</span>
+              </div>
             </div>
-            <div className="flex items-center text-sm text-gray-700">
-              <span className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center mr-3 text-xs">2</span>
-              Get personalized feedback and ATS score
-            </div>
-            <div className="flex items-center text-sm text-gray-700">
-              <span className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center mr-3 text-xs">3</span>
-              Rebrand for specific job opportunities
+          </div>
+
+          {/* Recent Reviews */}
+          <div>
+            <h3 className="font-semibold text-gray-900 mb-3">Recent Reviews</h3>
+            <div className="space-y-2">
+              <div className="bg-white border border-gray-200 rounded-lg p-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-medium text-sm">TechCorp_Offer_Letter.pdf</div>
+                    <div className="text-xs text-gray-600">Risk Score: Medium • 2 days ago</div>
+                  </div>
+                  <span className="text-orange-600 text-xs">Review Again</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       <div className="px-6 pb-6">
-        <button 
-          onClick={() => setStep('feedback')}
-          className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium"
+        <button
+          onClick={() => setStep('homepage')}
+          className="w-full bg-gray-300 text-gray-700 py-3 rounded-lg font-medium"
         >
-          Analyze Resume
+          Back to Homepage
         </button>
+      </div>
+    </div>
+  );
+}
+
+// Contract Review (Similar to PDF Edit but for contracts)
+function ContractReview({ setStep }: { setStep: (step: FlowStep) => void }) {
+  const [currentIssue, setCurrentIssue] = useState(0);
+  const [reviewDecisions, setReviewDecisions] = useState<Array<'pending' | 'concern' | 'acceptable' | 'negotiate'>>([
+    'pending', 'pending', 'pending'
+  ]);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+
+  const issues = [
+    {
+      id: 1,
+      type: 'Non-Compete Clause',
+      text: 'Employee agrees not to engage in any business that competes with Company for a period of 24 months following termination',
+      risk: 'High',
+      explanation: 'This non-compete period is longer than typical and may limit your career options',
+      recommendation: 'Negotiate to reduce to 12 months or add geographical limitations'
+    },
+    {
+      id: 2,
+      type: 'IP Assignment',
+      text: 'All intellectual property created during employment, including personal projects, shall belong to Company',
+      risk: 'Medium',
+      explanation: 'This clause extends to personal projects, which is broader than standard',
+      recommendation: 'Request carve-out for personal projects unrelated to company business'
+    },
+    {
+      id: 3,
+      type: 'Arbitration Clause',
+      text: 'Any disputes shall be resolved through binding arbitration rather than court proceedings',
+      risk: 'Low',
+      explanation: 'Standard arbitration clause, common in employment contracts',
+      recommendation: 'This is typically acceptable but limits your legal options'
+    }
+  ];
+
+  const handleHighlightClick = (issueIndex: number) => {
+    setCurrentIssue(issueIndex);
+    setShowReviewModal(true);
+  };
+
+  const handleDecision = (decision: 'concern' | 'acceptable' | 'negotiate') => {
+    const newDecisions = [...reviewDecisions];
+    newDecisions[currentIssue] = decision;
+    setReviewDecisions(newDecisions);
+    setShowReviewModal(false);
+    
+    // Auto-advance to next pending issue
+    const nextPendingIndex = reviewDecisions.findIndex((decision, index) => 
+      index > currentIssue && decision === 'pending'
+    );
+    if (nextPendingIndex !== -1) {
+      setTimeout(() => {
+        setCurrentIssue(nextPendingIndex);
+        setShowReviewModal(true);
+      }, 500);
+    }
+  };
+
+  const isComplete = reviewDecisions.every(decision => decision !== 'pending');
+  const currentIssueData = issues[currentIssue];
+
+  const renderContractText = (text: string, issueId: number) => {
+    const decision = reviewDecisions[issueId - 1];
+    
+    if (decision === 'concern') {
+      return <span className="bg-red-100 border border-red-300 rounded px-1">{text}</span>;
+    } else if (decision === 'acceptable') {
+      return <span className="bg-green-100 border border-green-300 rounded px-1">{text}</span>;
+    } else if (decision === 'negotiate') {
+      return <span className="bg-orange-100 border border-orange-300 rounded px-1">{text}</span>;
+    } else {
+      return (
+        <span 
+          className="bg-yellow-200 border-2 border-yellow-400 rounded px-1 cursor-pointer hover:bg-yellow-300 transition-colors"
+          onClick={() => handleHighlightClick(issueId - 1)}
+        >
+          {text}
+        </span>
+      );
+    }
+  };
+
+  return (
+    <div className="h-full flex flex-col bg-white">
+      <div className="px-6 pt-12 pb-4 border-b">
+        <h2 className="text-lg font-bold text-gray-900">Contract Analysis</h2>
+        <p className="text-sm text-gray-600">Tap highlighted clauses to review</p>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto">
+        {/* Contract Document View */}
+        <div className="p-6 bg-gray-50">
+          <div className="bg-white rounded-lg p-6 shadow-sm border max-w-full">
+            {/* Contract Header */}
+            <div className="text-center mb-6 pb-4 border-b">
+              <h1 className="text-xl font-bold text-gray-900">EMPLOYMENT AGREEMENT</h1>
+              <p className="text-sm text-gray-600">TechCorp Inc.</p>
+              <p className="text-xs text-gray-500">Effective Date: January 1, 2024</p>
+            </div>
+
+            {/* Contract Sections */}
+            <div className="space-y-6 text-sm text-gray-800">
+              <div>
+                <h3 className="font-semibold text-gray-900 mb-2">1. EMPLOYMENT TERMS</h3>
+                <p>Employee shall serve as Senior Product Manager with responsibilities including product strategy, roadmap development, and cross-functional team leadership.</p>
+              </div>
+
+              <div>
+                <h3 className="font-semibold text-gray-900 mb-2">2. COMPENSATION</h3>
+                <p>Base salary of $180,000 annually, plus performance bonus up to 20% of base salary, equity grant of 0.1% vesting over 4 years.</p>
+              </div>
+
+              <div>
+                <h3 className="font-semibold text-gray-900 mb-2">3. NON-COMPETE AGREEMENT</h3>
+                <p>{renderContractText('Employee agrees not to engage in any business that competes with Company for a period of 24 months following termination', 1)} in any geographical area where Company conducts business.</p>
+              </div>
+
+              <div>
+                <h3 className="font-semibold text-gray-900 mb-2">4. INTELLECTUAL PROPERTY</h3>
+                <p>{renderContractText('All intellectual property created during employment, including personal projects, shall belong to Company', 2)} unless specifically excluded in writing.</p>
+              </div>
+
+              <div>
+                <h3 className="font-semibold text-gray-900 mb-2">5. DISPUTE RESOLUTION</h3>
+                <p>{renderContractText('Any disputes shall be resolved through binding arbitration rather than court proceedings', 3)} under the rules of the American Arbitration Association.</p>
+              </div>
+
+              <div>
+                <h3 className="font-semibold text-gray-900 mb-2">6. BENEFITS</h3>
+                <p>Health insurance, dental, vision, 401(k) with 4% company match, 3 weeks PTO, professional development allowance of $2,000 annually.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Progress Indicator */}
+        <div className="px-6 py-3 bg-blue-50 border-b">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-gray-900">
+              Issues reviewed: {reviewDecisions.filter(d => d !== 'pending').length}/{issues.length}
+            </span>
+            <div className="flex space-x-1">
+              {issues.map((_, index) => (
+                <div
+                  key={index}
+                  className={`w-3 h-3 rounded-full ${
+                    reviewDecisions[index] === 'concern' ? 'bg-red-500' :
+                    reviewDecisions[index] === 'acceptable' ? 'bg-green-500' :
+                    reviewDecisions[index] === 'negotiate' ? 'bg-orange-500' :
+                    'bg-gray-300'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Review Modal */}
+      {showReviewModal && (
+        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-end z-50">
+          <div className="bg-white rounded-t-2xl w-full max-h-[80%] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-bold text-gray-900">{currentIssueData.type}</h3>
+                <button 
+                  onClick={() => setShowReviewModal(false)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  ✕
+                </button>
+              </div>
+              
+              <div className="space-y-4">
+                <div className={`rounded-lg p-3 ${
+                  currentIssueData.risk === 'High' ? 'bg-red-50 border border-red-200' :
+                  currentIssueData.risk === 'Medium' ? 'bg-orange-50 border border-orange-200' :
+                  'bg-yellow-50 border border-yellow-200'
+                }`}>
+                  <div className="flex items-center mb-2">
+                    <span className={`text-xs font-medium px-2 py-1 rounded ${
+                      currentIssueData.risk === 'High' ? 'bg-red-100 text-red-800' :
+                      currentIssueData.risk === 'Medium' ? 'bg-orange-100 text-orange-800' :
+                      'bg-yellow-100 text-yellow-800'
+                    }`}>
+                      {currentIssueData.risk} Risk
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-700 mb-2">{currentIssueData.explanation}</p>
+                  <p className="text-sm text-blue-700 font-medium">💡 {currentIssueData.recommendation}</p>
+                </div>
+
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
+                  <h4 className="text-sm font-medium text-gray-800 mb-1">CONTRACT CLAUSE</h4>
+                  <p className="text-sm text-gray-800 italic">"{currentIssueData.text}"</p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 mt-6">
+                  <button
+                    onClick={() => handleDecision('concern')}
+                    className="bg-red-600 text-white py-3 rounded-lg text-sm font-medium"
+                  >
+                    🚨 Major Concern
+                  </button>
+                  <button
+                    onClick={() => handleDecision('negotiate')}
+                    className="bg-orange-600 text-white py-3 rounded-lg text-sm font-medium"
+                  >
+                    💬 Negotiate
+                  </button>
+                  <button
+                    onClick={() => handleDecision('acceptable')}
+                    className="bg-green-600 text-white py-3 rounded-lg text-sm font-medium"
+                  >
+                    ✓ Acceptable
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="px-6 pb-6">
+        {isComplete ? (
+          <div className="space-y-2">
+            <div className="bg-blue-50 rounded-lg p-3 mb-3">
+              <h3 className="font-semibold text-blue-900 mb-1">Contract Review Complete</h3>
+              <p className="text-sm text-blue-700">
+                Overall Risk: Medium • 2 items to negotiate • 1 major concern
+              </p>
+            </div>
+            <button 
+              onClick={() => setStep('homepage')}
+              className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium"
+            >
+              View Full Report
+            </button>
+          </div>
+        ) : (
+          <div className="text-center">
+            <p className="text-sm text-gray-600">
+              Tap the highlighted yellow clauses above to review
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Step 1: Upload Resume
+function UploadStep({ setStep, setHasResume }: { setStep: (step: FlowStep) => void; setHasResume: (has: boolean) => void }) {
+  const [dragActive, setDragActive] = useState(false);
+
+  const handleUpload = () => {
+    setHasResume(true);
+    setStep('feedback');
+  };
+
+  return (
+    <div className="h-full flex flex-col bg-white">
+      <div className="px-6 pt-12 pb-4 border-b">
+        <h2 className="text-lg font-bold text-gray-900">Upload Resume</h2>
+        <p className="text-sm text-gray-600">Get AI-powered analysis and optimization</p>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="space-y-6">
+          {/* Upload Area */}
+          <div 
+            className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
+              dragActive ? 'border-blue-500 bg-blue-50' : 'border-gray-300'
+            }`}
+            onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => { e.preventDefault(); setDragActive(false); handleUpload(); }}
+          >
+            <div className="text-4xl mb-4">📄</div>
+            <h3 className="font-semibold text-gray-900 mb-2">Upload Your Resume</h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Drag and drop your resume file or click to browse
+            </p>
+            <button 
+              onClick={handleUpload}
+              className="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium"
+            >
+              Choose File
+            </button>
+            <p className="text-xs text-gray-500 mt-3">
+              Supports PDF, Word, and text files up to 10MB
+            </p>
+          </div>
+
+          {/* What We Analyze */}
+          <div className="bg-blue-50 rounded-xl p-4">
+            <h3 className="font-semibold text-blue-900 mb-3">What We Analyze</h3>
+            <div className="space-y-2 text-sm text-blue-700">
+              <div className="flex items-center">
+                <span className="mr-2">✓</span>
+                <span>ATS compatibility and keyword optimization</span>
+              </div>
+              <div className="flex items-center">
+                <span className="mr-2">✓</span>
+                <span>Content strength and impact scoring</span>
+              </div>
+              <div className="flex items-center">
+                <span className="mr-2">✓</span>
+                <span>Industry-specific recommendations</span>
+              </div>
+              <div className="flex items-center">
+                <span className="mr-2">✓</span>
+                <span>Format and structure improvements</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Alternative Options */}
+          <div className="border-t pt-4">
+            <h3 className="font-semibold text-gray-900 mb-3">Don't have a resume?</h3>
+            <button
+              onClick={() => setStep('no-resume-flow')}
+              className="w-full bg-gray-200 text-gray-700 py-3 rounded-lg font-medium"
+            >
+              I Don't Have a Resume
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -128,68 +947,86 @@ function FeedbackStep({ setStep }: { setStep: (step: FlowStep) => void }) {
   return (
     <div className="h-full flex flex-col bg-white">
       <div className="px-6 pt-12 pb-4 border-b">
-        <h2 className="text-lg font-bold text-gray-900">AI Analysis Complete</h2>
-        <p className="text-sm text-gray-600">Here's what we found in your resume</p>
+        <h2 className="text-lg font-bold text-gray-900">AI Analysis Results</h2>
+        <p className="text-sm text-gray-600">Comprehensive resume evaluation</p>
       </div>
       
-      <div className="flex-1 overflow-y-auto">
-        {/* Overall Score */}
-        <div className="px-6 py-4 bg-blue-50">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Overall Resume Score</span>
-            <span className="text-2xl font-bold text-blue-600">7.2/10</span>
-          </div>
-          <div className="w-full bg-blue-200 rounded-full h-2 mt-2">
-            <div className="bg-blue-600 h-2 rounded-full" style={{width: '72%'}}></div>
-          </div>
-        </div>
-
-        {/* Detailed Scores */}
-        <div className="p-6">
-          <div className="grid grid-cols-2 gap-4 mb-6">
-            <div className="bg-green-50 rounded-lg p-3">
-              <div className="text-2xl font-bold text-green-600">87%</div>
-              <div className="text-xs text-gray-600">ATS Compatible</div>
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="space-y-6">
+          {/* Overall Score */}
+          <div className="bg-blue-50 rounded-xl p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-blue-900">Overall Score</h3>
+              <span className="text-2xl font-bold text-blue-600">87/100</span>
             </div>
-            <div className="bg-orange-50 rounded-lg p-3">
-              <div className="text-2xl font-bold text-orange-600">6.5/10</div>
-              <div className="text-xs text-gray-600">Impact Score</div>
+            <div className="w-full bg-blue-200 rounded-full h-3">
+              <div className="bg-blue-600 h-3 rounded-full" style={{width: '87%'}}></div>
             </div>
-            <div className="bg-purple-50 rounded-lg p-3">
-              <div className="text-2xl font-bold text-purple-600">65%</div>
-              <div className="text-xs text-gray-600">Keyword Match</div>
-            </div>
-            <div className="bg-red-50 rounded-lg p-3">
-              <div className="text-2xl font-bold text-red-600">4</div>
-              <div className="text-xs text-gray-600">Critical Issues</div>
-            </div>
+            <p className="text-sm text-blue-700 mt-2">Excellent foundation with room for optimization</p>
           </div>
 
-          <h3 className="font-semibold text-gray-900 mb-4">Key Findings</h3>
+          {/* Detailed Scores */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-green-50 rounded-lg p-3 border border-green-200">
+              <div className="text-lg font-bold text-green-600">92%</div>
+              <div className="text-sm text-green-700">ATS Compatibility</div>
+            </div>
+            <div className="bg-orange-50 rounded-lg p-3 border border-orange-200">
+              <div className="text-lg font-bold text-orange-600">78%</div>
+              <div className="text-sm text-orange-700">Content Impact</div>
+            </div>
+            <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
+              <div className="text-lg font-bold text-blue-600">89%</div>
+              <div className="text-sm text-blue-700">Keyword Match</div>
+            </div>
+            <div className="bg-purple-50 rounded-lg p-3 border border-purple-200">
+              <div className="text-lg font-bold text-purple-600">85%</div>
+              <div className="text-sm text-purple-700">Format Quality</div>
+            </div>
+          </div>
+
+          {/* Key Insights */}
           <div className="space-y-3">
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-              <div className="text-sm font-medium text-green-800">✓ Strong Technical Skills</div>
-              <div className="text-xs text-green-700">Good coverage of relevant technologies</div>
+            <h3 className="font-semibold text-gray-900">Key Insights</h3>
+            
+            <div className="bg-green-50 rounded-lg p-3 border border-green-200">
+              <h4 className="font-medium text-green-800 mb-1">✓ Strengths</h4>
+              <ul className="text-sm text-green-700 space-y-1">
+                <li>• Strong technical keywords presence</li>
+                <li>• Clear career progression shown</li>
+                <li>• Professional formatting structure</li>
+              </ul>
             </div>
-            <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
-              <div className="text-sm font-medium text-orange-800">⚠ Missing Quantified Results</div>
-              <div className="text-xs text-orange-700">Only 2 of 8 bullet points have numbers</div>
-            </div>
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-              <div className="text-sm font-medium text-red-800">✗ Weak Action Verbs</div>
-              <div className="text-xs text-red-700">Using "responsible for" instead of impact verbs</div>
+            
+            <div className="bg-orange-50 rounded-lg p-3 border border-orange-200">
+              <h4 className="font-medium text-orange-800 mb-1">⚠ Areas to Improve</h4>
+              <ul className="text-sm text-orange-700 space-y-1">
+                <li>• Add quantified achievements (metrics, numbers)</li>
+                <li>• Strengthen action verbs in bullet points</li>
+                <li>• Include more industry-specific keywords</li>
+              </ul>
             </div>
           </div>
-        </div>
-      </div>
 
-      <div className="px-6 pb-6">
-        <button 
-          onClick={() => setStep('rebrand-setup')}
-          className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium"
-        >
-          Start Job Rebranding
-        </button>
+          {/* Quick Actions */}
+          <div className="space-y-2">
+            <h3 className="font-semibold text-gray-900">Next Steps</h3>
+            <button
+              onClick={() => setStep('pdf-edit')}
+              className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium flex items-center justify-center"
+            >
+              <span className="mr-2">✏️</span>
+              Review AI Improvements
+            </button>
+            <button
+              onClick={() => setStep('rebrand-setup')}
+              className="w-full bg-green-600 text-white py-3 rounded-lg font-medium flex items-center justify-center"
+            >
+              <span className="mr-2">💼</span>
+              Find Matching Jobs
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -429,51 +1266,97 @@ function RebrandOptions({ setStep }: { setStep: (step: FlowStep) => void }) {
   return (
     <div className="h-full flex flex-col bg-white">
       <div className="px-6 pt-12 pb-4 border-b">
-        <h2 className="text-lg font-bold text-gray-900">Rebranding Options</h2>
-        <p className="text-sm text-gray-600">Customize your approach</p>
+        <h2 className="text-lg font-bold text-gray-900">Customize Your Brand</h2>
+        <p className="text-sm text-gray-600">Tailor your resume for this specific role</p>
       </div>
       
       <div className="flex-1 overflow-y-auto p-6">
         <div className="space-y-6">
-          {/* Job Details */}
+          {/* Target Job */}
           <div className="bg-blue-50 rounded-xl p-4">
-            <h3 className="font-semibold text-gray-900 mb-2">Target Role</h3>
+            <h3 className="font-semibold text-blue-900 mb-2">Target Role</h3>
             <div className="text-sm">
               <div className="font-medium">Senior Product Manager</div>
-              <div className="text-gray-600">Google • Mountain View, CA</div>
+              <div className="text-blue-700">Google • Mountain View, CA</div>
+              <div className="text-blue-600 text-xs mt-1">94% match • Strong candidate</div>
             </div>
           </div>
 
-          {/* Style Options */}
-          <div>
-            <h3 className="font-semibold text-gray-900 mb-3">Resume Style</h3>
-            <div className="space-y-2">
-              <div className="border-2 border-blue-300 bg-blue-50 rounded-lg p-3">
-                <div className="font-medium text-sm">Technical Focus</div>
-                <div className="text-xs text-gray-600">Emphasize technical skills and engineering collaboration</div>
+          {/* Customization Options */}
+          <div className="space-y-4">
+            <div>
+              <h3 className="font-semibold text-gray-900 mb-3">Resume Style</h3>
+              <div className="grid grid-cols-2 gap-2">
+                {['Professional', 'Modern', 'Creative', 'Minimal'].map((style) => (
+                  <button
+                    key={style}
+                    className={`p-3 border rounded-lg text-sm ${
+                      style === 'Modern' 
+                        ? 'border-blue-500 bg-blue-50 text-blue-700'
+                        : 'border-gray-300 text-gray-700 hover:border-gray-400'
+                    }`}
+                  >
+                    {style}
+                  </button>
+                ))}
               </div>
-              <div className="border border-gray-200 rounded-lg p-3">
-                <div className="font-medium text-sm">Business Impact</div>
-                <div className="text-xs text-gray-600">Highlight metrics and business outcomes</div>
+            </div>
+
+            <div>
+              <h3 className="font-semibold text-gray-900 mb-3">Industry Focus</h3>
+              <div className="grid grid-cols-2 gap-2">
+                {['Big Tech', 'Startup', 'Enterprise', 'Consulting'].map((industry) => (
+                  <button
+                    key={industry}
+                    className={`p-3 border rounded-lg text-sm ${
+                      industry === 'Big Tech' 
+                        ? 'border-green-500 bg-green-50 text-green-700'
+                        : 'border-gray-300 text-gray-700 hover:border-gray-400'
+                    }`}
+                  >
+                    {industry}
+                  </button>
+                ))}
               </div>
-              <div className="border border-gray-200 rounded-lg p-3">
-                <div className="font-medium text-sm">Leadership</div>
-                <div className="text-xs text-gray-600">Focus on team management and strategic thinking</div>
+            </div>
+
+            <div>
+              <h3 className="font-semibold text-gray-900 mb-3">Emphasis Areas</h3>
+              <div className="space-y-2">
+                {[
+                  'Technical Leadership',
+                  'Data-Driven Decisions', 
+                  'Cross-Functional Collaboration',
+                  'Product Strategy'
+                ].map((area) => (
+                  <label key={area} className="flex items-center">
+                    <input 
+                      type="checkbox" 
+                      className="mr-2"
+                      defaultChecked={['Technical Leadership', 'Data-Driven Decisions'].includes(area)}
+                    />
+                    <span className="text-sm text-gray-700">{area}</span>
+                  </label>
+                ))}
               </div>
             </div>
           </div>
 
-          {/* Industry Context */}
-          <div>
-            <h3 className="font-semibold text-gray-900 mb-3">Industry Context</h3>
-            <div className="space-y-2">
-              <div className="border-2 border-green-300 bg-green-50 rounded-lg p-3">
-                <div className="font-medium text-sm">Big Tech</div>
-                <div className="text-xs text-gray-600">Scale, systems thinking, cross-functional collaboration</div>
+          {/* Preview Changes */}
+          <div className="bg-gray-50 rounded-xl p-4">
+            <h3 className="font-semibold text-gray-900 mb-2">Optimization Preview</h3>
+            <div className="text-sm text-gray-700 space-y-1">
+              <div className="flex items-center">
+                <span className="text-green-500 mr-2">+</span>
+                <span>Added "machine learning" keyword 3 times</span>
               </div>
-              <div className="border border-gray-200 rounded-lg p-3">
-                <div className="font-medium text-sm">Startup</div>
-                <div className="text-xs text-gray-600">Scrappy, versatile, 0-to-1 products</div>
+              <div className="flex items-center">
+                <span className="text-blue-500 mr-2">↗</span>
+                <span>Promoted technical leadership examples</span>
+              </div>
+              <div className="flex items-center">
+                <span className="text-orange-500 mr-2">~</span>
+                <span>Reframed startup experience for big tech appeal</span>
               </div>
             </div>
           </div>
@@ -485,7 +1368,7 @@ function RebrandOptions({ setStep }: { setStep: (step: FlowStep) => void }) {
           onClick={() => setStep('pdf-edit')}
           className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium"
         >
-          Generate Rebranded Resume
+          Apply Changes & Review
         </button>
       </div>
     </div>
@@ -780,183 +1663,233 @@ function PDFEditStep({ setStep }: { setStep: (step: FlowStep) => void }) {
 
 // Step 6: Letter Generator
 function LetterGenerator({ setStep, savedJobs }: { setStep: (step: FlowStep) => void, savedJobs: any[] }) {
-  const [selectedJob, setSelectedJob] = useState(savedJobs[0]?.id || null);
-  const [newJobPost, setNewJobPost] = useState('');
-  const [showNewJobForm, setShowNewJobForm] = useState(false);
-
   return (
     <div className="h-full flex flex-col bg-white">
       <div className="px-6 pt-12 pb-4 border-b">
-        <h2 className="text-lg font-bold text-gray-900">Generate Cover Letters</h2>
-        <p className="text-sm text-gray-600">AI-powered personalized letters</p>
+        <h2 className="text-lg font-bold text-gray-900">Cover Letter AI</h2>
+        <p className="text-sm text-gray-600">Personalized letters for your applications</p>
       </div>
       
       <div className="flex-1 overflow-y-auto p-6">
         <div className="space-y-6">
-          {/* Job Selection */}
+          {/* Available Jobs */}
           <div>
-            <h3 className="font-semibold text-gray-900 mb-3">Select Target Job</h3>
-            <div className="space-y-2">
-              {savedJobs.map((job) => (
-                <div
-                  key={job.id}
-                  onClick={() => setSelectedJob(job.id)}
-                  className={`p-3 rounded-lg cursor-pointer border-2 ${
-                    selectedJob === job.id 
-                      ? 'border-blue-300 bg-blue-50' 
-                      : 'border-gray-200 bg-white'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="font-medium text-sm">{job.company}</div>
-                      <div className="text-xs text-gray-600">{job.role}</div>
-                    </div>
-                    <div className="text-xs text-green-600 font-medium">Saved</div>
+            <h3 className="font-semibold text-gray-900 mb-3">Generate Letters For:</h3>
+            <div className="space-y-3">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="font-semibold text-blue-900">Google - Senior Product Manager</h4>
+                    <p className="text-sm text-blue-700">94% match • Strong candidate</p>
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Add New Job */}
-          <div className="border-t pt-4">
-            <button
-              onClick={() => setShowNewJobForm(!showNewJobForm)}
-              className="w-full border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-blue-300 hover:bg-blue-50"
-            >
-              <div className="text-blue-600 font-medium">+ Add New Job Posting</div>
-            </button>
-            
-            {showNewJobForm && (
-              <div className="mt-4 bg-gray-50 rounded-xl p-4">
-                <textarea
-                  value={newJobPost}
-                  onChange={(e) => setNewJobPost(e.target.value)}
-                  className="w-full h-32 p-3 border border-gray-300 rounded-lg text-sm resize-none"
-                  placeholder="Paste job posting here..."
-                />
-                <div className="flex gap-2 mt-3">
-                  <button className="flex-1 bg-blue-600 text-white py-2 rounded-lg text-sm font-medium">
-                    Save & Use
-                  </button>
-                  <button 
-                    onClick={() => setShowNewJobForm(false)}
-                    className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg text-sm font-medium"
-                  >
-                    Cancel
+                  <button className="bg-blue-600 text-white px-3 py-1 rounded text-xs">
+                    Generate
                   </button>
                 </div>
               </div>
-            )}
-          </div>
-
-          {/* Letter Preview */}
-          {selectedJob && (
-            <div className="bg-blue-50 rounded-xl p-4">
-              <h3 className="font-semibold text-gray-900 mb-3">Generated Letter Preview</h3>
-              <div className="bg-white rounded-lg p-4 text-xs max-h-48 overflow-y-auto">
-                <p className="mb-2 font-medium">Dear Hiring Manager,</p>
-                <p className="mb-2">
-                  I'm excited to apply for the Senior Product Manager role at Google. With my background in 
-                  machine learning product development and proven track record of leading cross-functional teams 
-                  to deliver scalable solutions, I'm uniquely positioned to drive product excellence at Google.
-                </p>
-                <p className="mb-2">
-                  In my current role, I led a 5-person team to deliver 3 major product features, reducing 
-                  time-to-market by 40%. My experience building web applications that serve 50K+ daily active 
-                  users directly aligns with Google's focus on scale and user experience...
-                </p>
-                <p className="text-gray-500">[Generated based on your optimized resume]</p>
+              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="font-semibold text-gray-900">Microsoft - Principal PM</h4>
+                    <p className="text-sm text-gray-600">89% match • Good candidate</p>
+                  </div>
+                  <button className="bg-gray-600 text-white px-3 py-1 rounded text-xs">
+                    Generate
+                  </button>
+                </div>
               </div>
             </div>
-          )}
+          </div>
+
+          {/* Generated Letters */}
+          <div>
+            <h3 className="font-semibold text-gray-900 mb-3">Recent Letters</h3>
+            <div className="space-y-3">
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <h4 className="font-semibold text-green-900">Google Cover Letter</h4>
+                    <p className="text-sm text-green-700">Generated 2 minutes ago</p>
+                  </div>
+                  <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">Ready</span>
+                </div>
+                <p className="text-sm text-green-700 mb-3">
+                  "Dear Hiring Manager, I'm excited to apply for the Senior Product Manager role at Google..."
+                </p>
+                <div className="flex gap-2">
+                  <button className="bg-green-600 text-white px-3 py-1 rounded text-xs">
+                    Download
+                  </button>
+                  <button className="bg-white text-green-600 border border-green-600 px-3 py-1 rounded text-xs">
+                    Edit
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Customization Options */}
+          <div className="bg-gray-50 rounded-xl p-4">
+            <h3 className="font-semibold text-gray-900 mb-3">Letter Customization</h3>
+            <div className="space-y-3">
+              <div>
+                <label className="text-sm font-medium text-gray-700">Tone</label>
+                <div className="flex gap-2 mt-1">
+                  {['Professional', 'Enthusiastic', 'Technical'].map((tone) => (
+                    <button
+                      key={tone}
+                      className={`px-2 py-1 rounded text-xs ${
+                        tone === 'Professional' 
+                          ? 'bg-blue-600 text-white' 
+                          : 'bg-gray-200 text-gray-700'
+                      }`}
+                    >
+                      {tone}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700">Focus</label>
+                <div className="flex gap-2 mt-1">
+                  {['Technical Skills', 'Leadership', 'Results'].map((focus) => (
+                    <button
+                      key={focus}
+                      className={`px-2 py-1 rounded text-xs ${
+                        focus === 'Results' 
+                          ? 'bg-blue-600 text-white' 
+                          : 'bg-gray-200 text-gray-700'
+                      }`}
+                    >
+                      {focus}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
       <div className="px-6 pb-6">
-        <div className="flex gap-2">
-          <button 
-            onClick={() => setStep('job-manager')}
-            className="flex-1 bg-gray-300 text-gray-700 py-3 rounded-lg font-medium"
-          >
-            Manage Jobs
-          </button>
-          <button 
-            className="flex-1 bg-blue-600 text-white py-3 rounded-lg font-medium"
-            disabled={!selectedJob}
-          >
-            Generate Letter
-          </button>
-        </div>
+        <button 
+          onClick={() => setStep('job-manager')}
+          className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium"
+        >
+          Manage Job Applications
+        </button>
       </div>
     </div>
   );
 }
 
-// Step 7: Job Manager
+// Step 7: Job Manager  
 function JobManager({ savedJobs, setSavedJobs }: { savedJobs: any[], setSavedJobs: (jobs: any[]) => void }) {
   return (
     <div className="h-full flex flex-col bg-white">
       <div className="px-6 pt-12 pb-4 border-b">
-        <h2 className="text-lg font-bold text-gray-900">Job Manager</h2>
-        <p className="text-sm text-gray-600">Manage your saved job postings</p>
+        <h2 className="text-lg font-bold text-gray-900">Job Application Manager</h2>
+        <p className="text-sm text-gray-600">Track your applications and deadlines</p>
       </div>
       
       <div className="flex-1 overflow-y-auto p-6">
-        <div className="space-y-4">
-          {savedJobs.map((job) => (
-            <div key={job.id} className="bg-gray-50 rounded-xl p-4">
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="font-medium text-sm">{job.company}</div>
-                  <div className="text-xs text-gray-600 mb-2">{job.role}</div>
-                  <div className="flex gap-2">
-                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
-                      Letter Generated
-                    </span>
-                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
-                      Resume Optimized
-                    </span>
+        <div className="space-y-6">
+          {/* Quick Stats */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="bg-blue-50 rounded-lg p-3 text-center">
+              <div className="text-lg font-bold text-blue-600">5</div>
+              <div className="text-xs text-blue-700">Applied</div>
+            </div>
+            <div className="bg-green-50 rounded-lg p-3 text-center">
+              <div className="text-lg font-bold text-green-600">2</div>
+              <div className="text-xs text-green-700">Interviews</div>
+            </div>
+            <div className="bg-orange-50 rounded-lg p-3 text-center">
+              <div className="text-lg font-bold text-orange-600">3</div>
+              <div className="text-xs text-orange-700">Pending</div>
+            </div>
+          </div>
+
+          {/* Application Pipeline */}
+          <div>
+            <h3 className="font-semibold text-gray-900 mb-3">Application Pipeline</h3>
+            <div className="space-y-3">
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="font-semibold text-green-900">Google - Senior PM</h4>
+                    <p className="text-sm text-green-700">Interview scheduled for Jan 15</p>
+                    <div className="flex gap-2 mt-2">
+                      <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
+                        Phone Screen
+                      </span>
+                    </div>
                   </div>
+                  <span className="text-xs text-green-600">✓ Applied</span>
                 </div>
-                <button className="text-red-600 text-xs hover:text-red-800">
-                  Remove
-                </button>
+              </div>
+
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="font-semibold text-blue-900">Microsoft - Principal PM</h4>
+                    <p className="text-sm text-blue-700">Application under review</p>
+                    <div className="flex gap-2 mt-2">
+                      <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                        Under Review
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-xs text-blue-600">→ Pending</span>
+                </div>
+              </div>
+
+              <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="font-semibold text-orange-900">Airbnb - PM II</h4>
+                    <p className="text-sm text-orange-700">Application deadline: Jan 20</p>
+                    <div className="flex gap-2 mt-2">
+                      <span className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded">
+                        Draft Ready
+                      </span>
+                    </div>
+                  </div>
+                  <button className="text-xs bg-orange-600 text-white px-2 py-1 rounded">
+                    Submit
+                  </button>
+                </div>
               </div>
             </div>
-          ))}
-          
-          {/* Add New Job */}
-          <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center">
-            <div className="text-4xl mb-2">📋</div>
-            <div className="font-medium text-gray-900 mb-1">Add New Job</div>
-            <div className="text-xs text-gray-600 mb-3">Paste job posting to get started</div>
-            <button className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
-              Add Job Posting
-            </button>
+          </div>
+
+          {/* Upcoming Actions */}
+          <div>
+            <h3 className="font-semibold text-gray-900 mb-3">Upcoming Actions</h3>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between bg-yellow-50 rounded-lg p-3">
+                <div className="flex items-center">
+                  <span className="text-yellow-600 mr-2">📅</span>
+                  <span className="text-sm text-gray-700">Google interview prep</span>
+                </div>
+                <span className="text-xs text-yellow-600">Tomorrow</span>
+              </div>
+              <div className="flex items-center justify-between bg-red-50 rounded-lg p-3">
+                <div className="flex items-center">
+                  <span className="text-red-600 mr-2">⏰</span>
+                  <span className="text-sm text-gray-700">Airbnb application deadline</span>
+                </div>
+                <span className="text-xs text-red-600">5 days</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       <div className="px-6 pb-6">
-        <div className="bg-blue-50 rounded-xl p-4">
-          <h3 className="font-semibold text-gray-900 mb-2">Quick Stats</h3>
-          <div className="grid grid-cols-3 gap-4 text-center">
-            <div>
-              <div className="text-lg font-bold text-blue-600">{savedJobs.length}</div>
-              <div className="text-xs text-gray-600">Saved Jobs</div>
-            </div>
-            <div>
-              <div className="text-lg font-bold text-green-600">{savedJobs.length}</div>
-              <div className="text-xs text-gray-600">Letters Created</div>
-            </div>
-            <div>
-              <div className="text-lg font-bold text-purple-600">3</div>
-              <div className="text-xs text-gray-600">Applications</div>
-            </div>
-          </div>
-        </div>
+        <button className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium">
+          Add New Application
+        </button>
       </div>
     </div>
   );
