@@ -9,8 +9,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { AlertTriangle, CheckCircle, FileText, Briefcase, ScrollText, MessageSquare, Scale, Shield } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AlertTriangle, CheckCircle, FileText, Briefcase, ScrollText, MessageSquare, Scale, Shield, Upload } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { ContractFileUpload } from "@/components/contract-file-upload";
 import type { ContractAnalysisResult } from "@shared/schema";
 
 export default function ContractAnalysis() {
@@ -108,43 +110,69 @@ export default function ContractAnalysis() {
 
       <div className="grid gap-6">
         {/* Input Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Analyze Contract or Offer Letter</CardTitle>
-            <CardDescription>
-              Paste your contract text and optionally specify jurisdiction for region-specific analysis.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="contractText">Contract Text</Label>
-              <Textarea
-                id="contractText"
-                placeholder="Paste your contract, offer letter, or employment agreement here..."
-                value={contractText}
-                onChange={(e) => setContractText(e.target.value)}
-                className="min-h-[200px] mt-2"
-              />
-            </div>
-            <div>
-              <Label htmlFor="jurisdiction">Jurisdiction (Optional)</Label>
+        <Tabs defaultValue="text" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="text">Text Input</TabsTrigger>
+            <TabsTrigger value="upload">File Upload</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="text">
+            <Card>
+              <CardHeader>
+                <CardTitle>Analyze Contract Text</CardTitle>
+                <CardDescription>
+                  Paste your contract text and optionally specify jurisdiction for region-specific analysis.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="contractText">Contract Text</Label>
+                  <Textarea
+                    id="contractText"
+                    placeholder="Paste your contract, offer letter, or employment agreement here..."
+                    value={contractText}
+                    onChange={(e) => setContractText(e.target.value)}
+                    className="min-h-[200px] mt-2"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="jurisdiction">Jurisdiction (Optional)</Label>
+                  <Input
+                    id="jurisdiction"
+                    placeholder="e.g., California, Quebec, New York"
+                    value={jurisdiction}
+                    onChange={(e) => setJurisdiction(e.target.value)}
+                    className="mt-2"
+                  />
+                </div>
+                <Button 
+                  onClick={handleAnalyze}
+                  disabled={!contractText.trim() || analyzeContractMutation.isPending}
+                  className="w-full"
+                >
+                  {analyzeContractMutation.isPending ? "Analyzing..." : "Analyze Contract"}
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
+          <TabsContent value="upload">
+            <ContractFileUpload 
+              onAnalysisComplete={setAnalysis} 
+              jurisdiction={jurisdiction}
+            />
+            <div className="mt-4">
+              <Label htmlFor="uploadJurisdiction">Jurisdiction (Optional)</Label>
               <Input
-                id="jurisdiction"
+                id="uploadJurisdiction"
                 placeholder="e.g., California, Quebec, New York"
                 value={jurisdiction}
                 onChange={(e) => setJurisdiction(e.target.value)}
                 className="mt-2"
               />
             </div>
-            <Button 
-              onClick={handleAnalyze}
-              disabled={!contractText.trim() || analyzeContractMutation.isPending}
-              className="w-full"
-            >
-              {analyzeContractMutation.isPending ? "Analyzing..." : "Analyze Contract"}
-            </Button>
-          </CardContent>
-        </Card>
+          </TabsContent>
+        </Tabs>
 
         {/* Results Section */}
         {analysis && (

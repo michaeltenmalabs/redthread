@@ -149,6 +149,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Analyze contract file
+  app.post("/api/analyze-contract-file", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      const jurisdiction = req.body.jurisdiction;
+      
+      // Parse the uploaded file
+      const parsedContract = await parseResumeFile(req.file.path, req.file.originalname);
+      
+      // Analyze the contract text
+      const analysis = await analyzeContract(parsedContract.text, jurisdiction?.trim());
+      
+      res.json(analysis);
+    } catch (error: any) {
+      console.error("Contract file analysis error:", error);
+      
+      let errorMessage = "Failed to analyze contract file";
+      if (error.message.includes("OpenAI")) {
+        errorMessage = error.message;
+      } else if (error.message.includes("parse") || error.message.includes("read")) {
+        errorMessage = "Failed to read the uploaded file. Please ensure it's a valid PDF, Word document, or text file.";
+      }
+      
+      res.status(500).json({ error: errorMessage });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
