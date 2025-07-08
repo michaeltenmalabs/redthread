@@ -42,46 +42,14 @@ export default function ResumeAnalysis() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                  <FileText className="text-white text-sm" />
-                </div>
-                <h1 className="text-xl font-bold text-slate-900">RedThread</h1>
-              </div>
-            </div>
-            <nav className="hidden md:flex items-center space-x-6">
-              <span className="text-primary font-medium">Resume Analysis</span>
-              <Link href="/job-analysis">
-                <span className="text-slate-600 hover:text-primary transition-colors cursor-pointer">Job Analysis</span>
-              </Link>
-              <Link href="/contract-analysis">
-                <span className="text-slate-600 hover:text-primary transition-colors cursor-pointer">Contract Analysis</span>
-              </Link>
-            </nav>
-            <div className="flex items-center space-x-4">
-              <Button className="bg-primary text-white hover:bg-blue-700">
-                Sign In
-              </Button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Hero Section */}
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-slate-900 mb-4">Resume Analysis</h2>
-          <p className="text-lg text-slate-600 max-w-2xl mx-auto">
-            Get intelligent insights on your resume with AI-powered analysis. Identify strengths, weaknesses, and actionable improvements to boost your job search success.
-          </p>
-        </div>
+    <div className="space-y-8">
+      {/* Hero Section */}
+      <div className="text-center">
+        <h1 className="text-3xl font-bold text-slate-900 mb-4">Resume Analysis</h1>
+        <p className="text-lg text-slate-600 max-w-2xl mx-auto">
+          Get intelligent insights on your resume with AI-powered analysis. Identify strengths, weaknesses, and actionable improvements to boost your job search success.
+        </p>
+      </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Upload Section */}
@@ -205,53 +173,6 @@ export default function ResumeAnalysis() {
             </Card>
           </div>
         </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div>
-              <div className="flex items-center space-x-2 mb-4">
-                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                  <FileText className="text-white text-sm" />
-                </div>
-                <span className="text-lg font-bold text-slate-900">RedThread</span>
-              </div>
-              <p className="text-sm text-slate-600">
-                Intelligent career clarity tool providing insights for resume analysis, job posting review, and contract evaluation.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold text-slate-900 mb-3">Tools</h4>
-              <ul className="space-y-2 text-sm text-slate-600">
-                <li><a href="#" className="hover:text-primary">Resume Analysis</a></li>
-                <li><a href="#" className="hover:text-primary">Job Posting Analysis</a></li>
-                <li><a href="#" className="hover:text-primary">Contract Review</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-slate-900 mb-3">Support</h4>
-              <ul className="space-y-2 text-sm text-slate-600">
-                <li><a href="#" className="hover:text-primary">Help Center</a></li>
-                <li><a href="#" className="hover:text-primary">Contact Us</a></li>
-                <li><a href="#" className="hover:text-primary">Privacy Policy</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-slate-900 mb-3">Company</h4>
-              <ul className="space-y-2 text-sm text-slate-600">
-                <li><a href="#" className="hover:text-primary">About</a></li>
-                <li><a href="#" className="hover:text-primary">Blog</a></li>
-                <li><a href="#" className="hover:text-primary">Careers</a></li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t border-slate-200 mt-8 pt-8 text-center text-sm text-slate-500">
-            <p>&copy; 2024 RedThread. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

@@ -1,8 +1,8 @@
-# Resume Analysis Application
+# RedThread Career Intelligence Platform
 
 ## Overview
 
-This is a full-stack career clarity application "RedThread" built with React, Express.js, and TypeScript. The application provides intelligent, structured insights on critical career areas:
+RedThread is a professional full-stack career analysis platform built with React, Express.js, and TypeScript. The application provides comprehensive AI-powered insights across three critical career areas:
 
 1. **Resume Analysis**: Upload resumes (PDF, DOCX, TXT) for AI-powered analysis including ATS compatibility scores, strengths, weaknesses, and improvement suggestions
 2. **Job Posting Analysis**: Analyze job postings to uncover hidden concerns, missing information, compensation insights, and smart interview questions
@@ -98,20 +98,20 @@ This is a full-stack career clarity application "RedThread" built with React, Ex
 
 ### Development Environment
 - **Development Tools**: Vite for fast development builds
-- **Error Handling**: Runtime error modal overlay
+- **Error Handling**: Comprehensive error boundaries and user feedback
 - **Hot Reload**: Vite HMR with Express middleware integration
 
 ## Deployment Strategy
 
 ### Development Mode
 - **Frontend**: Vite dev server with HMR
-- **Backend**: tsx for TypeScript execution with nodemon-like behavior
+- **Backend**: tsx for TypeScript execution with auto-reload
 - **Database**: Drizzle Kit for schema management and migrations
 - **Integration**: Vite middleware integration with Express
 
 ### Production Build
 - **Frontend**: Vite build to `dist/public`
-- **Backend**: esbuild bundling to `dist/index.js`
+- **Backend**: esbuild bundling to `dist/index.js`  
 - **Deployment**: Single Node.js process serving both static assets and API
 - **Database**: Drizzle migrations applied via `db:push` command
 
@@ -131,6 +131,8 @@ This is a full-stack career clarity application "RedThread" built with React, Ex
 - July 07, 2025: Integrated expert knowledge base from career development books
 - July 07, 2025: **Added Job Analysis module** - Full functionality for analyzing job postings with scoring, compensation benchmarking, and smart questions
 - July 08, 2025: **Added Contract Analysis module** - Legal contract analysis with concerning clause detection, jurisdictional assessment, and plain-language explanations
+- July 08, 2025: **Added shared layout system** - Header/footer components with navigation, removed duplicate headers across pages
+- July 08, 2025: **Contract file upload capability** - Complete file upload support for PDF, Word, and text contract files
 
 ## User Preferences
 
