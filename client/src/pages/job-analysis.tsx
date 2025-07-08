@@ -22,12 +22,10 @@ export default function JobAnalysis() {
 
   const analyzeJobMutation = useMutation({
     mutationFn: async (data: { jobPost: string; location?: string }) => {
-      const response = await apiRequest("/api/analyze-job", {
+      return await apiRequest("/api/analyze-job", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      return response.json() as Promise<JobAnalysisResult>;
+        body: data,
+      }) as JobAnalysisResult;
     },
     onSuccess: (data) => {
       setAnalysis(data);

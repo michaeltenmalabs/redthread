@@ -20,12 +20,10 @@ export default function ContractAnalysis() {
 
   const analyzeContractMutation = useMutation({
     mutationFn: async (data: { contractText: string; jurisdiction?: string }) => {
-      const response = await apiRequest("/api/analyze-contract", {
+      return await apiRequest("/api/analyze-contract", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      return response.json() as Promise<ContractAnalysisResult>;
+        body: data,
+      }) as ContractAnalysisResult;
     },
     onSuccess: (data) => {
       setAnalysis(data);
