@@ -24,18 +24,18 @@ export default function MobilePreview2() {
   };
 
   return (
-    <div className="max-w-sm mx-auto bg-gray-100 h-screen">
-      {/* Header Navigation */}
-      <div className="bg-white shadow-sm">
-        <div className="flex overflow-x-auto p-2 space-x-1">
+    <div className="max-w-sm mx-auto bg-white h-screen">
+      {/* Minimalist Header Navigation */}
+      <div className="bg-white border-b border-gray-100">
+        <div className="flex overflow-x-auto p-3 space-x-2">
           {Object.entries(stepTitles).map(([stepKey, title]) => (
             <button
               key={stepKey}
               onClick={() => setStep(stepKey as FlowStep)}
-              className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap ${
+              className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
                 step === stepKey
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-red-500 text-white shadow-lg'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
               {title}
@@ -100,80 +100,82 @@ function Homepage({ setStep, hasResume }: { setStep: (step: FlowStep) => void; h
   return (
     <div className="h-full flex flex-col bg-white">
       <div className="px-6 pt-12 pb-6">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">RedThread</h1>
-          <p className="text-gray-600">Your AI Career Intelligence Platform</p>
+        {/* Minimalist Header */}
+        <div className="text-center mb-10">
+          <div className="flex items-center justify-center space-x-3 mb-4">
+            <div className="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center">
+              <span className="text-white font-bold text-sm">#</span>
+            </div>
+            <h1 className="text-3xl font-black text-gray-900">RedThread</h1>
+          </div>
+          <p className="text-gray-500 text-lg font-medium">
+            {hasResume ? "Your dashboard is ready" : "Get career clarity"}
+          </p>
         </div>
 
-        {/* Quick Stats */}
+        {/* Minimal Stats */}
         {hasResume && (
-          <div className="bg-blue-50 rounded-xl p-4 mb-6">
-            <h3 className="font-semibold text-blue-900 mb-2">Your Resume Health</h3>
-            <div className="grid grid-cols-3 gap-3 text-center">
+          <div className="bg-gray-50 rounded-2xl p-6 mb-8">
+            <div className="grid grid-cols-3 gap-6 text-center">
               <div>
-                <div className="text-xl font-bold text-blue-600">87%</div>
-                <div className="text-xs text-blue-700">ATS Score</div>
+                <div className="text-3xl font-black text-gray-900">87</div>
+                <div className="text-sm font-medium text-gray-500">ATS Score</div>
               </div>
               <div>
-                <div className="text-xl font-bold text-green-600">5</div>
-                <div className="text-xs text-green-700">Jobs Match</div>
+                <div className="text-3xl font-black text-gray-900">5</div>
+                <div className="text-sm font-medium text-gray-500">Jobs Match</div>
               </div>
               <div>
-                <div className="text-xl font-bold text-orange-600">3</div>
-                <div className="text-xs text-orange-700">Improvements</div>
+                <div className="text-3xl font-black text-gray-900">3</div>
+                <div className="text-sm font-medium text-gray-500">Improvements</div>
               </div>
             </div>
           </div>
         )}
 
-        {/* Main Features */}
-        <div className="space-y-4">
+        {/* Clean Feature List */}
+        <div className="space-y-3 mb-8">
           {features.map((feature, index) => (
             <div
               key={index}
               onClick={() => setStep(feature.action as FlowStep)}
-              className="bg-white border border-gray-200 rounded-xl p-4 cursor-pointer hover:shadow-md transition-shadow"
+              className="border border-gray-100 rounded-2xl p-5 cursor-pointer hover:border-gray-200 transition-all"
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center flex-1">
-                  <span className="text-2xl mr-3 flex-shrink-0">{feature.icon}</span>
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-gray-900 text-sm">{feature.title}</h3>
-                    <p className="text-gray-600 text-xs">{feature.description}</p>
+                <div className="flex items-center space-x-4">
+                  <span className="text-2xl">{feature.icon}</span>
+                  <div>
+                    <h3 className="font-bold text-gray-900">{feature.title}</h3>
+                    <p className="text-gray-500 text-sm font-medium">{feature.description}</p>
                   </div>
                 </div>
-                <span className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ml-3 flex-shrink-0 ${
-                  feature.badge === 'Ready' ? 'bg-green-100 text-green-700' :
-                  feature.badge === 'New' ? 'bg-blue-100 text-blue-700' :
-                  feature.badge === 'Need Resume' ? 'bg-orange-100 text-orange-700' :
-                  feature.badge === 'Start Here' ? 'bg-blue-100 text-blue-700' :
-                  'bg-gray-100 text-gray-700'
-                }`}>
-                  {feature.badge}
-                </span>
+                <div className={`w-3 h-3 rounded-full ${
+                  feature.badge === 'Ready' ? 'bg-green-500' :
+                  feature.badge === 'New' ? 'bg-blue-500' :
+                  feature.badge === 'Start Here' ? 'bg-red-500' :
+                  feature.badge === 'Need Resume' ? 'bg-orange-400' :
+                  'bg-gray-300'
+                }`}></div>
               </div>
             </div>
           ))}
         </div>
 
-        {/* Get Started Section */}
+        {/* Red Circle CTAs */}
         {!hasResume && (
-          <div className="mt-6 pt-6 border-t">
-            <h3 className="font-semibold text-gray-900 mb-3">First Time Here?</h3>
-            <div className="space-y-2">
-              <button
-                onClick={() => setStep('upload')}
-                className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium"
-              >
-                Upload Your Resume
-              </button>
-              <button
-                onClick={() => setStep('no-resume-flow')}
-                className="w-full bg-gray-200 text-gray-700 py-3 rounded-lg font-medium"
-              >
-                I Don't Have a Resume
-              </button>
-            </div>
+          <div className="space-y-4">
+            <button
+              onClick={() => setStep('upload')}
+              className="w-full bg-red-500 text-white py-4 px-6 rounded-full font-bold text-lg hover:bg-red-600 transition-colors shadow-lg"
+            >
+              Upload Your Resume
+            </button>
+            <button
+              onClick={() => setStep('no-resume-flow')}
+              className="w-full bg-gray-100 text-gray-700 py-4 px-6 rounded-full font-bold text-lg hover:bg-gray-200 transition-colors"
+            >
+              I Don't Have a Resume
+            </button>
           </div>
         )}
       </div>
@@ -185,28 +187,34 @@ function Homepage({ setStep, hasResume }: { setStep: (step: FlowStep) => void; h
 function NoResumeFlow({ setStep }: { setStep: (step: FlowStep) => void }) {
   return (
     <div className="h-full flex flex-col bg-white">
-      <div className="px-6 pt-12 pb-4 border-b">
-        <h2 className="text-lg font-bold text-gray-900">No Resume? No Problem!</h2>
-        <p className="text-sm text-gray-600">Let's build your career profile from scratch</p>
-      </div>
-      
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="space-y-6">
+      <div className="px-6 pt-12 pb-6">
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center space-x-3 mb-4">
+            <div className="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center">
+              <span className="text-white font-bold text-sm">#</span>
+            </div>
+            <h1 className="text-2xl font-black text-gray-900">RedThread</h1>
+          </div>
+          <h2 className="text-2xl font-black text-gray-900 mb-2">No Resume? No Problem!</h2>
+          <p className="text-gray-500 font-medium">Let's build your career profile from scratch</p>
+        </div>
+        
+        <div className="space-y-4">
           {/* Option 1: AI Builder */}
-          <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">
-            <div className="flex items-start">
-              <span className="text-2xl mr-3">🤖</span>
+          <div className="border border-gray-100 rounded-2xl p-6">
+            <div className="flex items-start space-x-4">
+              <span className="text-3xl">🤖</span>
               <div className="flex-1">
-                <h3 className="font-semibold text-blue-900 mb-2">AI Resume Builder</h3>
-                <p className="text-sm text-blue-700 mb-3">
+                <h3 className="font-black text-gray-900 mb-2">AI Resume Builder</h3>
+                <p className="text-gray-500 font-medium mb-4">
                   Answer a few questions and let AI create a professional resume for you
                 </p>
-                <div className="text-xs text-blue-600 mb-3">
-                  ⏱️ Takes 5-10 minutes • ✨ Professional results
+                <div className="text-sm text-gray-400 mb-4">
+                  Takes 5-10 minutes • Professional results
                 </div>
                 <button
                   onClick={() => setStep('questionnaire')}
-                  className="w-full bg-blue-600 text-white py-2 rounded-lg font-medium"
+                  className="w-full bg-red-500 text-white py-3 rounded-full font-bold hover:bg-red-600 transition-colors"
                 >
                   Start AI Builder
                 </button>
@@ -214,18 +222,18 @@ function NoResumeFlow({ setStep }: { setStep: (step: FlowStep) => void }) {
             </div>
           </div>
 
-          {/* Option 2: Explore Without Resume */}
-          <div className="bg-gray-50 rounded-xl p-4">
-            <div className="flex items-start">
-              <span className="text-2xl mr-3">🔍</span>
+          {/* Option 2: Browse Jobs */}
+          <div className="border border-gray-100 rounded-2xl p-6">
+            <div className="flex items-start space-x-4">
+              <span className="text-3xl">🔍</span>
               <div className="flex-1">
-                <h3 className="font-semibold text-gray-900 mb-2">Explore Job Market</h3>
-                <p className="text-sm text-gray-700 mb-3">
-                  Browse job opportunities and analyze postings without a resume
+                <h3 className="font-black text-gray-900 mb-2">Explore Job Market</h3>
+                <p className="text-gray-500 font-medium mb-4">
+                  Browse job opportunities and see what skills employers want
                 </p>
                 <button
                   onClick={() => setStep('rebrand-setup')}
-                  className="w-full bg-gray-600 text-white py-2 rounded-lg font-medium"
+                  className="w-full bg-gray-100 text-gray-700 py-3 rounded-full font-bold hover:bg-gray-200 transition-colors"
                 >
                   Browse Jobs
                 </button>
@@ -234,33 +242,45 @@ function NoResumeFlow({ setStep }: { setStep: (step: FlowStep) => void }) {
           </div>
 
           {/* Option 3: Contract Review */}
-          <div className="bg-green-50 rounded-xl p-4">
-            <div className="flex items-start">
-              <span className="text-2xl mr-3">📋</span>
+          <div className="border border-gray-100 rounded-2xl p-6">
+            <div className="flex items-start space-x-4">
+              <span className="text-3xl">📋</span>
               <div className="flex-1">
-                <h3 className="font-semibold text-green-900 mb-2">Review Contracts</h3>
-                <p className="text-sm text-green-700 mb-3">
-                  Upload and analyze employment contracts or offer letters
+                <h3 className="font-black text-gray-900 mb-2">Review Contracts</h3>
+                <p className="text-gray-500 font-medium mb-4">
+                  Upload employment contracts for legal analysis
                 </p>
                 <button
                   onClick={() => setStep('contract-upload')}
-                  className="w-full bg-green-600 text-white py-2 rounded-lg font-medium"
+                  className="w-full bg-gray-100 text-gray-700 py-3 rounded-full font-bold hover:bg-gray-200 transition-colors"
                 >
-                  Upload Contract
+                  Analyze Contract
                 </button>
               </div>
             </div>
           </div>
 
           {/* Why Build a Resume */}
-          <div className="bg-yellow-50 rounded-xl p-4 border border-yellow-200">
-            <h3 className="font-semibold text-yellow-900 mb-2">💡 Why Build a Resume?</h3>
-            <ul className="text-sm text-yellow-800 space-y-1">
-              <li>• Get personalized job recommendations</li>
-              <li>• Generate custom cover letters</li>
-              <li>• Receive ATS optimization tips</li>
-              <li>• Track application success rates</li>
-            </ul>
+          <div className="bg-gray-50 rounded-2xl p-6 mt-8">
+            <h3 className="font-black text-gray-900 mb-4">Why Build a Resume First?</h3>
+            <div className="space-y-3 text-sm font-medium text-gray-500">
+              <div className="flex items-start space-x-3">
+                <div className="w-2 h-2 bg-red-500 rounded-full mt-2"></div>
+                <span>Get personalized job recommendations</span>
+              </div>
+              <div className="flex items-start space-x-3">
+                <div className="w-2 h-2 bg-red-500 rounded-full mt-2"></div>
+                <span>Generate custom cover letters</span>
+              </div>
+              <div className="flex items-start space-x-3">
+                <div className="w-2 h-2 bg-red-500 rounded-full mt-2"></div>
+                <span>Receive ATS optimization tips</span>
+              </div>
+              <div className="flex items-start space-x-3">
+                <div className="w-2 h-2 bg-red-500 rounded-full mt-2"></div>
+                <span>Track application success rates</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -417,34 +437,143 @@ function Questionnaire({ setStep }: { setStep: (step: FlowStep) => void }) {
   );
 }
 
-// AI Builder Results
+// AI Builder Results - Arcade Style Loading
 function AIBuilder({ setStep, setHasResume }: { setStep: (step: FlowStep) => void; setHasResume: (has: boolean) => void }) {
   const [isBuilding, setIsBuilding] = useState(true);
+  const [score, setScore] = useState(0);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [dataBlocks, setDataBlocks] = useState<string[]>([]);
+
+  const steps = [
+    "Analyzing background...",
+    "Optimizing keywords...",
+    "Formatting layout...",
+    "Calculating ATS score...",
+    "Finalizing resume..."
+  ];
+
+  const finalDataBlocks = [
+    "✓ Professional summary created",
+    "✓ Skills section optimized", 
+    "✓ Experience formatted",
+    "✓ Education structured",
+    "✓ ATS keywords integrated"
+  ];
 
   React.useEffect(() => {
-    const timer = setTimeout(() => {
+    if (!isBuilding) return;
+
+    // Arcade-style score counting
+    const scoreInterval = setInterval(() => {
+      setScore(prev => {
+        if (prev >= 87) {
+          clearInterval(scoreInterval);
+          return 87;
+        }
+        return prev + Math.floor(Math.random() * 8) + 1;
+      });
+    }, 80);
+
+    // Progressive step completion
+    const stepInterval = setInterval(() => {
+      setCurrentStep(prev => {
+        if (prev >= steps.length - 1) {
+          clearInterval(stepInterval);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 600);
+
+    // Data blocks populate progressively
+    const blockInterval = setInterval(() => {
+      setDataBlocks(prev => {
+        if (prev.length >= finalDataBlocks.length) {
+          clearInterval(blockInterval);
+          return prev;
+        }
+        return [...prev, finalDataBlocks[prev.length]];
+      });
+    }, 700);
+
+    // Complete after 3.5 seconds
+    const completeTimer = setTimeout(() => {
       setIsBuilding(false);
       setHasResume(true);
-    }, 3000);
-    return () => clearTimeout(timer);
+    }, 3500);
+
+    return () => {
+      clearInterval(scoreInterval);
+      clearInterval(stepInterval);
+      clearInterval(blockInterval);
+      clearTimeout(completeTimer);
+    };
   }, [setHasResume]);
 
   if (isBuilding) {
     return (
       <div className="h-full flex flex-col bg-white">
-        <div className="px-6 pt-12 pb-4 border-b">
-          <h2 className="text-lg font-bold text-gray-900">Building Your Resume</h2>
-          <p className="text-sm text-gray-600">AI is creating your professional resume...</p>
-        </div>
-        
-        <div className="flex-1 flex items-center justify-center p-6">
-          <div className="text-center">
-            <div className="animate-spin w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
-            <div className="space-y-2">
-              <p className="text-sm text-gray-600">✓ Analyzing your background</p>
-              <p className="text-sm text-gray-600">✓ Optimizing for ATS systems</p>
-              <p className="text-sm text-gray-600">→ Formatting professional layout</p>
+        <div className="px-6 pt-12 pb-6">
+          <div className="text-center mb-8">
+            <div className="flex items-center justify-center space-x-3 mb-4">
+              <div className="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center">
+                <span className="text-white font-bold text-sm">#</span>
+              </div>
+              <h1 className="text-2xl font-black text-gray-900">RedThread</h1>
             </div>
+            <h2 className="text-xl font-black text-gray-900 mb-2">Building Your Resume</h2>
+            <p className="text-gray-500 font-medium">AI is crafting your career story</p>
+          </div>
+          
+          {/* Arcade Score Display */}
+          <div className="bg-gray-50 rounded-2xl p-8 mb-8 text-center">
+            <div className="text-6xl font-black text-red-500 mb-2 font-mono">
+              {score}%
+            </div>
+            <div className="text-lg font-bold text-gray-700 mb-4">ATS SCORE</div>
+            <div className="w-full bg-gray-200 rounded-full h-3">
+              <div 
+                className="bg-gradient-to-r from-red-500 to-red-600 h-3 rounded-full transition-all duration-200 ease-out"
+                style={{width: `${score}%`}}
+              />
+            </div>
+          </div>
+
+          {/* Progressive Steps */}
+          <div className="space-y-4 mb-8">
+            {steps.map((step, index) => (
+              <div 
+                key={index}
+                className={`flex items-center space-x-3 transition-all duration-300 ${
+                  index <= currentStep ? 'opacity-100' : 'opacity-30'
+                }`}
+              >
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${
+                  index < currentStep ? 'bg-green-500 text-white' :
+                  index === currentStep ? 'bg-red-500 text-white animate-pulse' :
+                  'bg-gray-200 text-gray-500'
+                }`}>
+                  {index < currentStep ? '✓' : index + 1}
+                </div>
+                <span className={`font-medium ${
+                  index <= currentStep ? 'text-gray-900' : 'text-gray-400'
+                }`}>
+                  {step}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* Data Blocks - Populate Progressively */}
+          <div className="space-y-2">
+            {dataBlocks.map((block, index) => (
+              <div 
+                key={index}
+                className="bg-green-50 border border-green-200 rounded-lg p-3 text-sm font-medium text-green-800 animate-in slide-in-from-right duration-300"
+              >
+                {block}
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -453,64 +582,59 @@ function AIBuilder({ setStep, setHasResume }: { setStep: (step: FlowStep) => voi
 
   return (
     <div className="h-full flex flex-col bg-white">
-      <div className="px-6 pt-12 pb-4 border-b">
-        <h2 className="text-lg font-bold text-gray-900">Resume Created! 🎉</h2>
-        <p className="text-sm text-gray-600">Your AI-generated resume is ready</p>
-      </div>
-      
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="space-y-6">
-          <div className="bg-green-50 rounded-xl p-4 border border-green-200">
-            <h3 className="font-semibold text-green-900 mb-2">Resume Successfully Generated</h3>
-            <div className="text-sm text-green-700 space-y-1">
-              <p>• Professional formatting applied</p>
-              <p>• ATS-optimized keywords included</p>
-              <p>• Skills and experience highlighted</p>
+      <div className="px-6 pt-12 pb-6">
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center space-x-3 mb-4">
+            <div className="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center">
+              <span className="text-white font-bold text-sm">#</span>
             </div>
+            <h1 className="text-2xl font-black text-gray-900">RedThread</h1>
           </div>
+          <h2 className="text-2xl font-black text-gray-900 mb-2">Resume Created!</h2>
+          <p className="text-gray-500 font-medium">Your AI-generated resume is ready</p>
+        </div>
 
-          <div className="bg-blue-50 rounded-xl p-4">
-            <h3 className="font-semibold text-blue-900 mb-2">Initial ATS Score: 87%</h3>
-            <div className="w-full bg-blue-200 rounded-full h-2 mb-2">
-              <div className="bg-blue-600 h-2 rounded-full" style={{width: '87%'}}></div>
+        <div className="space-y-6">
+          <div className="bg-gray-50 rounded-2xl p-6 text-center">
+            <div className="text-4xl font-black text-red-500 mb-2 font-mono">87%</div>
+            <div className="text-lg font-bold text-gray-700 mb-4">ATS SCORE</div>
+            <div className="w-full bg-gray-200 rounded-full h-3">
+              <div className="bg-gradient-to-r from-red-500 to-red-600 h-3 rounded-full" style={{width: '87%'}}></div>
             </div>
-            <p className="text-sm text-blue-700">Great! Your resume passes most ATS filters.</p>
+            <p className="text-sm font-medium text-gray-500 mt-3">Excellent! Your resume passes most ATS filters</p>
           </div>
 
           <div className="space-y-3">
-            <h3 className="font-semibold text-gray-900">What's Next?</h3>
+            <h3 className="text-xl font-black text-gray-900 mb-4">What's Next?</h3>
             
             <button
               onClick={() => setStep('feedback')}
-              className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium flex items-center justify-center"
+              className="w-full bg-red-500 text-white py-4 px-6 rounded-full font-bold text-lg hover:bg-red-600 transition-colors shadow-lg"
             >
-              <span className="mr-2">📊</span>
               View Detailed Analysis
             </button>
             
             <button
               onClick={() => setStep('pdf-edit')}
-              className="w-full bg-green-600 text-white py-3 rounded-lg font-medium flex items-center justify-center"
+              className="w-full bg-gray-100 text-gray-700 py-4 px-6 rounded-full font-bold text-lg hover:bg-gray-200 transition-colors"
             >
-              <span className="mr-2">✏️</span>
               Review & Edit Resume
             </button>
             
             <button
               onClick={() => setStep('rebrand-setup')}
-              className="w-full bg-purple-600 text-white py-3 rounded-lg font-medium flex items-center justify-center"
+              className="w-full bg-gray-100 text-gray-700 py-4 px-6 rounded-full font-bold text-lg hover:bg-gray-200 transition-colors"
             >
-              <span className="mr-2">💼</span>
               Find Matching Jobs
             </button>
           </div>
         </div>
       </div>
 
-      <div className="px-6 pb-6">
+      <div className="px-6 pb-6 mt-auto">
         <button
           onClick={() => setStep('homepage')}
-          className="w-full bg-gray-300 text-gray-700 py-3 rounded-lg font-medium"
+          className="w-full bg-gray-100 text-gray-700 py-3 rounded-full font-medium"
         >
           Back to Homepage
         </button>
