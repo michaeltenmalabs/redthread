@@ -318,7 +318,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Convert and analyze contract with PDF generation
+  // Convert and analyze contract with PDF preservation
   app.post("/api/convert-and-analyze-contract", upload.single("file"), async (req, res) => {
     try {
       if (!req.file) {
@@ -335,8 +335,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log("Contract analysis result:", JSON.stringify(analysis, null, 2));
       
-      // Generate PDF with annotations
-      const pdfUrl = await generateAnnotatedPDF(parsedContract.text, analysis, req.file.originalname);
+      // For PDF files, serve the original file directly
+      let pdfUrl = null;
+      if (req.file.mimetype === 'application/pdf') {
+        // Copy the original PDF to a permanent location
+        const originalFilename = `contract_${Date.now()}_${req.file.originalname}`;
+        const permanentPath = path.join('uploads', originalFilename);
+        
+        fs.copyFileSync(req.file.path, permanentPath);
+        pdfUrl = `/uploads/${originalFilename}`;
+      } else {
+        // For non-PDF files, generate a PDF with the analysis
+        pdfUrl = await generateAnnotatedPDF(parsedContract.text, analysis, req.file.originalname);
+      }
       
       // Clean up uploaded file
       fs.unlink(req.file.path, (err) => {
