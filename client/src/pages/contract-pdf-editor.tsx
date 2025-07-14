@@ -28,6 +28,7 @@ interface PDFAnnotation {
 export default function ContractPDFEditor() {
   const [file, setFile] = useState<File | null>(null);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [originalFileUrl, setOriginalFileUrl] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<ContractAnalysisResult | null>(null);
   const [annotations, setAnnotations] = useState<PDFAnnotation[]>([]);
   const [isConverting, setIsConverting] = useState(false);
@@ -131,6 +132,13 @@ export default function ContractPDFEditor() {
     setFile(selectedFile);
     setIsConverting(true);
     setConversionProgress(0);
+    
+    // Create URL for original file to display immediately (only for PDFs)
+    if (selectedFile.type === 'application/pdf') {
+      const fileUrl = URL.createObjectURL(selectedFile);
+      setOriginalFileUrl(fileUrl);
+      setActiveTab('editor'); // Switch to editor view to show PDF
+    }
 
     // Simulate conversion progress
     const progressInterval = setInterval(() => {
@@ -330,74 +338,56 @@ export default function ContractPDFEditor() {
                               </div>
                             </div>
                             
-                            {/* Simulated PDF content with annotations */}
-                            <div className="flex-1 p-8 overflow-auto bg-white relative">
-                              {/* PDF placeholder with annotation overlays */}
-                              <div className="bg-gray-100 min-h-[600px] p-8 rounded shadow-sm relative">
-                                <h3 className="text-lg font-bold mb-4">Contract Analysis View</h3>
-                                <p className="text-sm text-gray-600 mb-6">
-                                  Your contract has been analyzed and annotated. Click "Open in New Tab" to view the full PDF, 
-                                  or see the concerning clauses highlighted below.
-                                </p>
-                                
-                                {/* Sample contract sections with annotations */}
-                                <div className="space-y-4">
-                                  {analysis?.concerningClauses?.map((clause, index) => (
-                                    <div
-                                      key={index}
-                                      className={`p-4 rounded border-l-4 ${
-                                        clause.riskLevel === 'High' ? 'border-red-500 bg-red-50' :
-                                        clause.riskLevel === 'Medium' ? 'border-yellow-500 bg-yellow-50' :
-                                        'border-green-500 bg-green-50'
-                                      }`}
-                                    >
-                                      <div className="flex items-start gap-2">
-                                        <AlertTriangle className={`h-4 w-4 mt-1 ${
-                                          clause.riskLevel === 'High' ? 'text-red-600' :
-                                          clause.riskLevel === 'Medium' ? 'text-yellow-600' :
-                                          'text-green-600'
-                                        }`} />
-                                        <div>
-                                          <h4 className="font-medium text-sm">{clause.title}</h4>
-                                          <p className="text-sm text-gray-700 mt-1">{clause.description}</p>
-                                          <p className="text-xs text-blue-600 mt-1 italic">{clause.plainLanguage}</p>
-                                          <Badge
-                                            variant={
-                                              clause.riskLevel === 'High' ? 'destructive' :
-                                              clause.riskLevel === 'Medium' ? 'default' : 'secondary'
-                                            }
-                                            className="mt-2"
-                                          >
-                                            {clause.riskLevel} risk
-                                          </Badge>
+                            {/* PDF Viewer with annotations */}
+                            <div className="flex-1 overflow-auto bg-white relative">
+                              {originalFileUrl && (
+                                <div className="h-[600px] relative">
+                                  <iframe
+                                    src={originalFileUrl}
+                                    className="w-full h-full border-0"
+                                    title="Original Contract PDF"
+                                  />
+                                  
+                                  {/* Annotation overlays */}
+                                  <div className="absolute inset-0 pointer-events-none">
+                                    {annotations.map((annotation) => (
+                                      <div
+                                        key={annotation.id}
+                                        className="absolute border-2 cursor-pointer rounded pointer-events-auto"
+                                        style={{
+                                          left: `${annotation.x}px`,
+                                          top: `${annotation.y}px`,
+                                          width: `${Math.min(annotation.width, 400)}px`,
+                                          height: `${annotation.height}px`,
+                                          backgroundColor: `${annotation.color}30`,
+                                          borderColor: annotation.color,
+                                          zIndex: 10,
+                                        }}
+                                        title={annotation.text}
+                                      >
+                                        <div className="absolute -top-8 left-0 bg-black text-white text-xs px-2 py-1 rounded opacity-0 hover:opacity-100 transition-opacity whitespace-nowrap">
+                                          {annotation.text}
                                         </div>
+                                        {annotation.type === 'concern' && (
+                                          <AlertTriangle className="h-3 w-3 text-red-600 absolute top-1 right-1" />
+                                        )}
                                       </div>
-                                    </div>
-                                  ))}
-                                </div>
-                                
-                                {/* Interactive annotation overlay simulation */}
-                                {annotations.map((annotation) => (
-                                  <div
-                                    key={annotation.id}
-                                    className="absolute border-2 cursor-pointer rounded"
-                                    style={{
-                                      left: annotation.x,
-                                      top: annotation.y + 200, // Offset for header
-                                      width: Math.min(annotation.width, 400),
-                                      height: annotation.height,
-                                      backgroundColor: annotation.color + '20',
-                                      borderColor: annotation.color,
-                                    }}
-                                    onClick={() => editMode && removeAnnotation(annotation.id)}
-                                    title={annotation.text}
-                                  >
-                                    {annotation.type === 'concern' && (
-                                      <AlertTriangle className="h-3 w-3 text-red-600 absolute top-1 right-1" />
-                                    )}
+                                    ))}
                                   </div>
-                                ))}
-                              </div>
+                                </div>
+                              )}
+                              
+                              {!originalFileUrl && (
+                                <div className="bg-gray-100 min-h-[600px] p-8 rounded shadow-sm relative flex items-center justify-center">
+                                  <div className="text-center">
+                                    <FileText className="h-16 w-16 mx-auto mb-4 text-gray-300" />
+                                    <h3 className="text-lg font-bold mb-4">Contract Analysis View</h3>
+                                    <p className="text-sm text-gray-600 mb-6">
+                                      Upload a PDF contract to see it displayed here with highlighted annotations.
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
