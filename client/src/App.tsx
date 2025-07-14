@@ -7,6 +7,7 @@ import { Layout } from "@/components/layout/layout";
 import ResumeAnalysis from "@/pages/resume-analysis";
 import JobAnalysis from "@/pages/job-analysis";
 import ContractAnalysis from "@/pages/contract-analysis";
+import ContractPDFEditor from "@/pages/contract-pdf-editor";
 import MobilePreview from "@/pages/mobile-preview";
 import MobilePreview2 from "@/pages/mobile-preview-2";
 import NotFound from "@/pages/not-found";
@@ -23,6 +24,7 @@ function Router() {
             <Route path="/resume-analysis" component={ResumeAnalysis} />
             <Route path="/job-analysis" component={JobAnalysis} />
             <Route path="/contract-analysis" component={ContractAnalysis} />
+            <Route path="/contract-pdf-editor" component={ContractPDFEditor} />
             <Route component={NotFound} />
           </Switch>
         </Layout>

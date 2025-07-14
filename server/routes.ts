@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import express from "express";
 import { storage } from "./storage";
 import { analyzeResume } from "./services/openai";
 import { analyzeJobPosting } from "./services/job-analysis";
@@ -30,6 +31,9 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Serve static files from uploads directory
+  app.use('/uploads', express.static('uploads'));
+
   // Get recent analyses
   app.get("/api/analyses/recent", async (req, res) => {
     try {
@@ -314,6 +318,230 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Convert and analyze contract with PDF generation
+  app.post("/api/convert-and-analyze-contract", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      const jurisdiction = req.body.jurisdiction;
+      
+      // Parse the uploaded file
+      const parsedContract = await parseResumeFile(req.file.path, req.file.originalname);
+      
+      // Analyze the contract text
+      const analysis = await analyzeContract(parsedContract.text, jurisdiction?.trim());
+      
+      // Generate PDF with annotations
+      const pdfUrl = await generateAnnotatedPDF(parsedContract.text, analysis, req.file.originalname);
+      
+      // Clean up uploaded file
+      fs.unlink(req.file.path, (err) => {
+        if (err) console.error("Error deleting uploaded file:", err);
+      });
+      
+      res.json({
+        analysis,
+        pdfUrl,
+        originalText: parsedContract.text
+      });
+    } catch (error: any) {
+      console.error("Contract conversion and analysis error:", error);
+      
+      // Clean up uploaded file on error
+      if (req.file) {
+        fs.unlink(req.file.path, (err) => {
+          if (err) console.error("Error deleting uploaded file:", err);
+        });
+      }
+      
+      let errorMessage = "Failed to convert and analyze contract";
+      if (error.message.includes("OpenAI")) {
+        errorMessage = error.message;
+      } else if (error.message.includes("parse") || error.message.includes("read")) {
+        errorMessage = "Failed to read the uploaded file. Please ensure it's a valid PDF, Word document, or text file.";
+      }
+      
+      res.status(500).json({ error: errorMessage });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
+}
+
+// Helper function to generate annotated PDF
+async function generateAnnotatedPDF(text: string, analysis: any, filename: string): Promise<string> {
+  const { PDFDocument, rgb, StandardFonts } = await import('pdf-lib');
+  
+  // Create a new PDF document
+  const pdfDoc = await PDFDocument.create();
+  const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const helveticaBoldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  
+  // Add first page with original text
+  let page = pdfDoc.addPage([612, 792]); // Standard letter size
+  const { width, height } = page.getSize();
+  
+  // Add title
+  page.drawText('Contract Analysis', {
+    x: 50,
+    y: height - 50,
+    size: 20,
+    font: helveticaBoldFont,
+    color: rgb(0, 0, 0),
+  });
+  
+  // Add contract text with word wrapping
+  const fontSize = 12;
+  const lineHeight = fontSize * 1.2;
+  const maxWidth = width - 100;
+  const words = text.split(' ');
+  let currentLine = '';
+  let yPosition = height - 100;
+  
+  for (const word of words) {
+    const testLine = currentLine + (currentLine ? ' ' : '') + word;
+    const testWidth = helveticaFont.widthOfTextAtSize(testLine, fontSize);
+    
+    if (testWidth > maxWidth && currentLine) {
+      // Draw current line
+      page.drawText(currentLine, {
+        x: 50,
+        y: yPosition,
+        size: fontSize,
+        font: helveticaFont,
+        color: rgb(0, 0, 0),
+      });
+      
+      currentLine = word;
+      yPosition -= lineHeight;
+      
+      // Add new page if needed
+      if (yPosition < 50) {
+        const newPage = pdfDoc.addPage([612, 792]);
+        yPosition = height - 50;
+        page = newPage;
+      }
+    } else {
+      currentLine = testLine;
+    }
+  }
+  
+  // Draw final line
+  if (currentLine) {
+    page.drawText(currentLine, {
+      x: 50,
+      y: yPosition,
+      size: fontSize,
+      font: helveticaFont,
+      color: rgb(0, 0, 0),
+    });
+  }
+  
+  // Add annotation highlights for concerning clauses
+  analysis.concerningClauses.forEach((clause: any, index: number) => {
+    const clauseText = clause.clause;
+    const textIndex = text.indexOf(clauseText);
+    
+    if (textIndex !== -1) {
+      // Calculate approximate position (simplified)
+      const lineNumber = Math.floor(textIndex / 80); // Rough estimate
+      const highlightY = height - 100 - (lineNumber * lineHeight);
+      
+      if (highlightY > 0) {
+        const severityColor = clause.severity === 'high' ? rgb(1, 0.2, 0.2) : 
+                             clause.severity === 'medium' ? rgb(1, 0.8, 0.2) : rgb(0.2, 0.8, 0.2);
+        
+        page.drawRectangle({
+          x: 45,
+          y: highlightY - 5,
+          width: Math.min(clauseText.length * 6, maxWidth),
+          height: 20,
+          color: severityColor,
+          opacity: 0.3,
+        });
+      }
+    }
+  });
+  
+  // Add analysis summary page
+  const summaryPage = pdfDoc.addPage([612, 792]);
+  summaryPage.drawText('Analysis Summary', {
+    x: 50,
+    y: height - 50,
+    size: 20,
+    font: helveticaBoldFont,
+    color: rgb(0, 0, 0),
+  });
+  
+  summaryPage.drawText(`Risk Score: ${analysis.riskScore}/10`, {
+    x: 50,
+    y: height - 100,
+    size: 16,
+    font: helveticaBoldFont,
+    color: analysis.riskScore >= 7 ? rgb(1, 0, 0) : analysis.riskScore >= 4 ? rgb(1, 0.5, 0) : rgb(0, 0.8, 0),
+  });
+  
+  let summaryY = height - 140;
+  analysis.concerningClauses.forEach((clause: any, index: number) => {
+    summaryPage.drawText(`${index + 1}. ${clause.type} (${clause.severity})`, {
+      x: 50,
+      y: summaryY,
+      size: 12,
+      font: helveticaBoldFont,
+      color: rgb(0, 0, 0),
+    });
+    
+    summaryY -= 20;
+    
+    // Add explanation with word wrapping
+    const explanation = clause.explanation;
+    const explanationWords = explanation.split(' ');
+    let explanationLine = '';
+    
+    for (const word of explanationWords) {
+      const testLine = explanationLine + (explanationLine ? ' ' : '') + word;
+      const testWidth = helveticaFont.widthOfTextAtSize(testLine, 10);
+      
+      if (testWidth > maxWidth - 20 && explanationLine) {
+        summaryPage.drawText(explanationLine, {
+          x: 70,
+          y: summaryY,
+          size: 10,
+          font: helveticaFont,
+          color: rgb(0.3, 0.3, 0.3),
+        });
+        
+        explanationLine = word;
+        summaryY -= 15;
+      } else {
+        explanationLine = testLine;
+      }
+    }
+    
+    if (explanationLine) {
+      summaryPage.drawText(explanationLine, {
+        x: 70,
+        y: summaryY,
+        size: 10,
+        font: helveticaFont,
+        color: rgb(0.3, 0.3, 0.3),
+      });
+      summaryY -= 25;
+    }
+  });
+  
+  // Save PDF
+  const pdfBytes = await pdfDoc.save();
+  
+  // Save to temporary file and return URL
+  const tempFilename = `contract_${Date.now()}.pdf`;
+  const tempPath = path.join('uploads', tempFilename);
+  
+  fs.writeFileSync(tempPath, pdfBytes);
+  
+  // Return relative URL that can be accessed by frontend
+  return `/uploads/${tempFilename}`;
 }
