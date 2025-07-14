@@ -113,6 +113,11 @@ ANALYSIS CRITERIA:
 - Generate 5-8 strategic questions for negotiation
 - Provide practical risk assessment for employee
 
+IMPORTANT: For jurisdictionalNotes.enforceability, use ONLY ONE of these exact values:
+- "Likely Enforceable"
+- "Questionable" 
+- "Likely Unenforceable"
+
 Focus on protecting employee interests while being realistic about standard business practices.
 `;
 

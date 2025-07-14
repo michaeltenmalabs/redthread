@@ -53,7 +53,16 @@ export default function ContractPDFEditor() {
     onSuccess: (data) => {
       setAnalysis(data.analysis);
       setPdfUrl(data.pdfUrl);
+      
+      // Create URL for original file to display (only for PDFs)
+      if (file && file.type === 'application/pdf') {
+        const fileUrl = URL.createObjectURL(file);
+        setOriginalFileUrl(fileUrl);
+      }
+      
       generateAnnotationsFromAnalysis(data.analysis);
+      setIsConverting(false);
+      setConversionProgress(100);
       setActiveTab('editor');
       toast({
         title: "Contract Analyzed",
@@ -133,12 +142,7 @@ export default function ContractPDFEditor() {
     setIsConverting(true);
     setConversionProgress(0);
     
-    // Create URL for original file to display immediately (only for PDFs)
-    if (selectedFile.type === 'application/pdf') {
-      const fileUrl = URL.createObjectURL(selectedFile);
-      setOriginalFileUrl(fileUrl);
-      setActiveTab('editor'); // Switch to editor view to show PDF
-    }
+    // Don't switch tabs immediately - stay on upload tab to show progress
 
     // Simulate conversion progress
     const progressInterval = setInterval(() => {
@@ -340,12 +344,13 @@ export default function ContractPDFEditor() {
                             
                             {/* PDF Viewer with annotations */}
                             <div className="flex-1 overflow-auto bg-white relative">
-                              {originalFileUrl && (
-                                <div className="h-[600px] relative">
+                              {(originalFileUrl || pdfUrl) && (
+                                <div className="h-[600px] relative bg-white">
+                                  {/* PDF Viewer */}
                                   <iframe
-                                    src={originalFileUrl}
+                                    src={originalFileUrl || pdfUrl}
                                     className="w-full h-full border-0"
-                                    title="Original Contract PDF"
+                                    title="Contract PDF"
                                   />
                                   
                                   {/* Annotation overlays */}
@@ -377,7 +382,7 @@ export default function ContractPDFEditor() {
                                 </div>
                               )}
                               
-                              {!originalFileUrl && (
+                              {!originalFileUrl && !pdfUrl && (
                                 <div className="bg-gray-100 min-h-[600px] p-8 rounded shadow-sm relative flex items-center justify-center">
                                   <div className="text-center">
                                     <FileText className="h-16 w-16 mx-auto mb-4 text-gray-300" />
