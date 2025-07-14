@@ -35,6 +35,7 @@ export default function ContractPDFEditor() {
   const [conversionProgress, setConversionProgress] = useState(0);
   const [activeTab, setActiveTab] = useState('upload');
   const [editMode, setEditMode] = useState(false);
+  const [selectedAnnotation, setSelectedAnnotation] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfViewerRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -77,37 +78,50 @@ export default function ContractPDFEditor() {
   const generateAnnotationsFromAnalysis = (analysisResult: ContractAnalysisResult) => {
     const newAnnotations: PDFAnnotation[] = [];
     
-    // Create annotations for concerning clauses
+    // Create annotations for concerning clauses with more realistic positioning
     analysisResult.concerningClauses.forEach((clause, index) => {
       const severityColor = clause.riskLevel === 'High' ? '#ef4444' : 
                            clause.riskLevel === 'Medium' ? '#f59e0b' : '#10b981';
       
+      // Position annotations in different areas of the PDF to simulate actual clause locations
+      const positions = [
+        { x: 80, y: 120, width: 400, height: 18 },  // Top section
+        { x: 80, y: 180, width: 380, height: 22 },  // Upper middle
+        { x: 80, y: 240, width: 420, height: 20 },  // Middle
+        { x: 80, y: 300, width: 390, height: 24 },  // Lower middle
+        { x: 80, y: 360, width: 410, height: 18 },  // Bottom section
+        { x: 80, y: 420, width: 380, height: 20 },  // Additional positions
+        { x: 80, y: 480, width: 400, height: 22 },  // for more annotations
+      ];
+      
+      const position = positions[index % positions.length];
+      
       newAnnotations.push({
         id: `concern-${index}`,
         type: 'concern',
-        page: 1, // Would need actual page detection
-        x: 50 + (index * 20), // Simulated positions
-        y: 100 + (index * 60),
-        width: 400,
-        height: 40,
+        page: 1,
+        x: position.x + (index > 4 ? 20 : 0), // Slight offset for multiple annotations
+        y: position.y + (index > 4 ? (index - 5) * 35 : 0),
+        width: position.width,
+        height: position.height,
         color: severityColor,
         text: clause.title,
         severity: clause.riskLevel.toLowerCase() as 'high' | 'medium' | 'low'
       });
     });
 
-    // Create annotations for jurisdictional notes
+    // Create annotations for jurisdictional notes in sidebar area
     analysisResult.jurisdictionalNotes.forEach((note, index) => {
       newAnnotations.push({
         id: `jurisdiction-${index}`,
         type: 'note',
         page: 1,
-        x: 50,
-        y: 300 + (index * 80),
-        width: 450,
-        height: 60,
+        x: 550, // Position on right side
+        y: 100 + (index * 50),
+        width: 180,
+        height: 40,
         color: '#3b82f6',
-        text: note.implications
+        text: `${note.jurisdiction}: ${note.enforceability}`
       });
     });
 
@@ -377,6 +391,47 @@ export default function ContractPDFEditor() {
                                     className="w-full h-full"
                                     style={{ height: 'calc(100% - 60px)' }}
                                   />
+                                  
+                                  {/* PDF Annotation Overlays */}
+                                  <div className="absolute inset-0 pointer-events-none" style={{ top: '60px' }}>
+                                    {annotations.map((annotation) => (
+                                      <div
+                                        key={annotation.id}
+                                        className="absolute border-2 cursor-pointer rounded pointer-events-auto transition-all duration-200 hover:opacity-80"
+                                        style={{
+                                          left: `${annotation.x}px`,
+                                          top: `${annotation.y}px`,
+                                          width: `${annotation.width}px`,
+                                          height: `${annotation.height}px`,
+                                          backgroundColor: selectedAnnotation === annotation.id ? `${annotation.color}40` : `${annotation.color}20`,
+                                          borderColor: annotation.color,
+                                          borderWidth: selectedAnnotation === annotation.id ? '3px' : '2px',
+                                          zIndex: selectedAnnotation === annotation.id ? 15 : 10,
+                                          opacity: selectedAnnotation === annotation.id ? 0.9 : 0.7,
+                                        }}
+                                        title={annotation.text}
+                                        onClick={() => {
+                                          setSelectedAnnotation(annotation.id);
+                                          console.log('Annotation clicked:', annotation.text);
+                                        }}
+                                      >
+                                        {/* Annotation tooltip */}
+                                        <div className="absolute -top-8 left-0 bg-black text-white text-xs px-2 py-1 rounded opacity-0 hover:opacity-100 transition-opacity whitespace-nowrap z-20 max-w-xs">
+                                          {annotation.text}
+                                        </div>
+                                        
+                                        {/* Risk level indicator */}
+                                        {annotation.severity && (
+                                          <div 
+                                            className="absolute -top-2 -right-2 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center text-white text-xs font-bold" 
+                                            style={{ backgroundColor: annotation.color }}
+                                          >
+                                            {annotation.severity === 'high' ? '!' : annotation.severity === 'medium' ? '?' : '✓'}
+                                          </div>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
                                 </div>
                               )}
                               
