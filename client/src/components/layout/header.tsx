@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { FileText, Briefcase, ScrollText, Smartphone, Edit } from "lucide-react";
+import { FileText, Briefcase, ScrollText, Smartphone, Edit, Phone } from "lucide-react";
 
 export function Header() {
   const [location] = useLocation();
@@ -11,6 +11,7 @@ export function Header() {
     { href: "/contract-analysis", label: "Contract Analysis", icon: ScrollText },
     { href: "/contract-pdf-editor", label: "PDF Editor", icon: Edit },
     { href: "/mobile-preview", label: "Mobile Preview", icon: Smartphone },
+    { href: "/mobile-preview-2", label: "Mobile Flow", icon: Phone },
   ];
 
   return (
