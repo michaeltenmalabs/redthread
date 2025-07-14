@@ -335,15 +335,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log("Contract analysis result:", JSON.stringify(analysis, null, 2));
       
-      // For PDF files, serve the original file directly
+      // For PDF files, create an annotated version with highlights
       let pdfUrl = null;
       if (req.file.mimetype === 'application/pdf') {
-        // Copy the original PDF to a permanent location
-        const originalFilename = `contract_${Date.now()}_${req.file.originalname}`;
-        const permanentPath = path.join('uploads', originalFilename);
-        
-        fs.copyFileSync(req.file.path, permanentPath);
-        pdfUrl = `/uploads/${originalFilename}`;
+        // Create annotated PDF with highlighted concerning clauses
+        pdfUrl = await generateAnnotatedPDFFromOriginal(req.file.path, analysis, req.file.originalname);
       } else {
         // For non-PDF files, generate a PDF with the analysis
         pdfUrl = await generateAnnotatedPDF(parsedContract.text, analysis, req.file.originalname);
@@ -385,6 +381,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
 }
 
 // Helper function to generate annotated PDF
+async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysis: any, filename: string): Promise<string> {
+  const { PDFDocument, rgb } = await import('pdf-lib');
+  const outputPath = path.join('uploads', `annotated_${Date.now()}_${filename}`);
+  
+  try {
+    console.log('Starting PDF annotation process for:', originalPdfPath);
+    
+    // Read the original PDF
+    const existingPdfBytes = fs.readFileSync(originalPdfPath);
+    const pdfDoc = await PDFDocument.load(existingPdfBytes);
+    
+    // Get the first page to add annotations
+    const pages = pdfDoc.getPages();
+    const firstPage = pages[0];
+    const { width, height } = firstPage.getSize();
+    
+    console.log(`PDF dimensions: ${width}x${height}`);
+    console.log(`Found ${analysis.concerningClauses?.length || 0} concerning clauses to annotate`);
+    
+    // Add annotations for concerning clauses
+    if (analysis.concerningClauses?.length > 0) {
+      analysis.concerningClauses.forEach((clause: any, index: number) => {
+        const color = clause.riskLevel === 'High' ? rgb(1, 0, 0) : 
+                     clause.riskLevel === 'Medium' ? rgb(1, 0.5, 0) : 
+                     rgb(0, 1, 0);
+        
+        // Calculate position based on index and page size
+        const annotationHeight = 20;
+        const margin = 50;
+        const yPosition = height - margin - (index * (annotationHeight + 10));
+        
+        // Add colored rectangle highlight
+        firstPage.drawRectangle({
+          x: margin,
+          y: yPosition,
+          width: width - (margin * 2),
+          height: annotationHeight,
+          color: color,
+          opacity: 0.3,
+        });
+        
+        // Add text annotation
+        firstPage.drawText(`${clause.title} (${clause.riskLevel})`, {
+          x: margin + 5,
+          y: yPosition + 5,
+          size: 8,
+          color: rgb(0, 0, 0),
+        });
+        
+        console.log(`Added annotation ${index + 1}: ${clause.title} at position ${yPosition}`);
+      });
+    }
+    
+    // Add summary box on the right side
+    const summaryX = width - 200;
+    const summaryY = height - 100;
+    
+    firstPage.drawRectangle({
+      x: summaryX,
+      y: summaryY,
+      width: 180,
+      height: 80,
+      color: rgb(0.9, 0.9, 0.9),
+      opacity: 0.8,
+    });
+    
+    firstPage.drawText('Contract Analysis', {
+      x: summaryX + 5,
+      y: summaryY + 60,
+      size: 10,
+      color: rgb(0, 0, 0),
+    });
+    
+    firstPage.drawText(`Risk Score: ${analysis.overallRiskScore}/10`, {
+      x: summaryX + 5,
+      y: summaryY + 45,
+      size: 9,
+      color: rgb(0, 0, 0),
+    });
+    
+    firstPage.drawText(`Concerns: ${analysis.concerningClauses?.length || 0}`, {
+      x: summaryX + 5,
+      y: summaryY + 30,
+      size: 9,
+      color: rgb(0, 0, 0),
+    });
+    
+    // Save the annotated PDF
+    const pdfBytes = await pdfDoc.save();
+    fs.writeFileSync(outputPath, pdfBytes);
+    
+    console.log('Annotated PDF saved to:', outputPath);
+    return `/uploads/${path.basename(outputPath)}`;
+    
+  } catch (error) {
+    console.error('Error creating annotated PDF:', error);
+    
+    // Fallback: copy original file if annotation fails
+    const fallbackPath = path.join('uploads', `original_${Date.now()}_${filename}`);
+    fs.copyFileSync(originalPdfPath, fallbackPath);
+    return `/uploads/${path.basename(fallbackPath)}`;
+  }
+}
+
 async function generateAnnotatedPDF(text: string, analysis: any, filename: string): Promise<string> {
   const { PDFDocument, rgb, StandardFonts } = await import('pdf-lib');
   
