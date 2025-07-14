@@ -333,6 +333,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Analyze the contract text
       const analysis = await analyzeContract(parsedContract.text, jurisdiction?.trim());
       
+      console.log("Contract analysis result:", JSON.stringify(analysis, null, 2));
+      
       // Generate PDF with annotations
       const pdfUrl = await generateAnnotatedPDF(parsedContract.text, analysis, req.file.originalname);
       
@@ -394,12 +396,21 @@ async function generateAnnotatedPDF(text: string, analysis: any, filename: strin
   const { width, height } = page.getSize();
   
   // Add title
-  page.drawText('Contract Analysis', {
+  page.drawText('Contract Analysis Report', {
     x: 50,
     y: height - 50,
     size: 20,
     font: helveticaBoldFont,
     color: rgb(0, 0, 0),
+  });
+  
+  // Add filename
+  page.drawText(`Document: ${filename}`, {
+    x: 50,
+    y: height - 80,
+    size: 12,
+    font: helveticaFont,
+    color: rgb(0.4, 0.4, 0.4),
   });
   
   // Add contract text with word wrapping
@@ -464,35 +475,45 @@ async function generateAnnotatedPDF(text: string, analysis: any, filename: strin
   }
   
   // Add annotation highlights for concerning clauses
-  analysis.concerningClauses.forEach((clause: any, index: number) => {
-    const clauseText = clause.clause || '';
-    const cleanClauseText = clauseText.replace(/[^\x20-\x7E]/g, '');
-    const textIndex = cleanText.indexOf(cleanClauseText);
-    
-    if (textIndex !== -1) {
-      // Calculate approximate position (simplified)
-      const lineNumber = Math.floor(textIndex / 80); // Rough estimate
-      const highlightY = height - 100 - (lineNumber * lineHeight);
+  if (analysis?.concerningClauses) {
+    analysis.concerningClauses.forEach((clause: any, index: number) => {
+      const clauseText = clause.title || clause.description || '';
+      const cleanClauseText = clauseText.replace(/[^\x20-\x7E]/g, '');
       
-      if (highlightY > 0) {
-        const severityColor = clause.severity === 'high' ? rgb(1, 0.2, 0.2) : 
-                             clause.severity === 'medium' ? rgb(1, 0.8, 0.2) : rgb(0.2, 0.8, 0.2);
-        
-        page.drawRectangle({
-          x: 45,
-          y: highlightY - 5,
-          width: Math.min(cleanClauseText.length * 6, maxWidth),
-          height: 20,
-          color: severityColor,
-          opacity: 0.3,
-        });
+      // Try to find the clause text in the contract
+      let textIndex = cleanText.toLowerCase().indexOf(cleanClauseText.toLowerCase());
+      
+      // If not found, try with first few words
+      if (textIndex === -1 && cleanClauseText.length > 20) {
+        const firstWords = cleanClauseText.substring(0, 20);
+        textIndex = cleanText.toLowerCase().indexOf(firstWords.toLowerCase());
       }
-    }
-  });
+      
+      if (textIndex !== -1) {
+        // Calculate approximate position (simplified)
+        const lineNumber = Math.floor(textIndex / 80); // Rough estimate
+        const highlightY = height - 120 - (lineNumber * lineHeight);
+        
+        if (highlightY > 50) {
+          const severityColor = clause.riskLevel === 'High' ? rgb(1, 0.2, 0.2) : 
+                               clause.riskLevel === 'Medium' ? rgb(1, 0.8, 0.2) : rgb(0.2, 0.8, 0.2);
+          
+          page.drawRectangle({
+            x: 45,
+            y: highlightY - 5,
+            width: Math.min(cleanClauseText.length * 4, maxWidth),
+            height: 15,
+            color: severityColor,
+            opacity: 0.3,
+          });
+        }
+      }
+    });
+  }
   
   // Add analysis summary page
   const summaryPage = pdfDoc.addPage([612, 792]);
-  summaryPage.drawText('Analysis Summary', {
+  summaryPage.drawText('Contract Analysis Summary', {
     x: 50,
     y: height - 50,
     size: 20,
@@ -500,38 +521,84 @@ async function generateAnnotatedPDF(text: string, analysis: any, filename: strin
     color: rgb(0, 0, 0),
   });
   
-  summaryPage.drawText(`Risk Score: ${analysis.riskScore}/10`, {
+  // Check if analysis has valid data
+  const riskScore = analysis?.overallRiskScore || 0;
+  const concerningClauses = analysis?.concerningClauses || [];
+  
+  summaryPage.drawText(`Overall Risk Score: ${riskScore}/10`, {
     x: 50,
     y: height - 100,
     size: 16,
     font: helveticaBoldFont,
-    color: analysis.riskScore >= 7 ? rgb(1, 0, 0) : analysis.riskScore >= 4 ? rgb(1, 0.5, 0) : rgb(0, 0.8, 0),
+    color: riskScore >= 7 ? rgb(1, 0, 0) : riskScore >= 4 ? rgb(1, 0.5, 0) : rgb(0, 0.8, 0),
   });
   
-  let summaryY = height - 140;
-  analysis.concerningClauses.forEach((clause: any, index: number) => {
-    summaryPage.drawText(`${index + 1}. ${clause.type} (${clause.severity})`, {
+  summaryPage.drawText(`Found ${concerningClauses.length} concerning clause(s)`, {
+    x: 50,
+    y: height - 130,
+    size: 14,
+    font: helveticaFont,
+    color: rgb(0.3, 0.3, 0.3),
+  });
+  
+  let summaryY = height - 170;
+  
+  if (concerningClauses.length === 0) {
+    summaryPage.drawText('No concerning clauses identified in this contract.', {
       x: 50,
       y: summaryY,
       size: 12,
-      font: helveticaBoldFont,
-      color: rgb(0, 0, 0),
+      font: helveticaFont,
+      color: rgb(0, 0.6, 0),
     });
-    
-    summaryY -= 20;
-    
-    // Add explanation with word wrapping
-    const explanation = (clause.explanation || '').replace(/[^\x20-\x7E]/g, '');
-    const explanationWords = explanation.split(' ').filter(word => word.length > 0);
-    let explanationLine = '';
-    
-    for (const word of explanationWords) {
-      const testLine = explanationLine + (explanationLine ? ' ' : '') + word;
+  } else {
+    concerningClauses.forEach((clause: any, index: number) => {
+      const clauseType = clause?.title || 'Unknown Clause';
+      const clauseSeverity = clause?.riskLevel || 'Unknown';
       
-      try {
-        const testWidth = helveticaFont.widthOfTextAtSize(testLine, 10);
+      summaryPage.drawText(`${index + 1}. ${clauseType} (${clauseSeverity} risk)`, {
+        x: 50,
+        y: summaryY,
+        size: 12,
+        font: helveticaBoldFont,
+        color: rgb(0, 0, 0),
+      });
+    
+      summaryY -= 20;
+      
+      // Add detailed explanation with word wrapping
+      const explanation = (clause?.description || 'No explanation available').replace(/[^\x20-\x7E]/g, '');
+      const explanationWords = explanation.split(' ').filter(word => word.length > 0);
+      let explanationLine = '';
+      
+      for (const word of explanationWords) {
+        const testLine = explanationLine + (explanationLine ? ' ' : '') + word;
         
-        if (testWidth > maxWidth - 20 && explanationLine) {
+        try {
+          const testWidth = helveticaFont.widthOfTextAtSize(testLine, 10);
+          
+          if (testWidth > maxWidth - 20 && explanationLine) {
+            summaryPage.drawText(explanationLine, {
+              x: 70,
+              y: summaryY,
+              size: 10,
+              font: helveticaFont,
+              color: rgb(0.3, 0.3, 0.3),
+            });
+            
+            explanationLine = word;
+            summaryY -= 15;
+          } else {
+            explanationLine = testLine;
+          }
+        } catch (error) {
+          console.warn('Skipping word in explanation due to encoding issue:', word);
+          continue;
+        }
+      }
+      
+      if (explanationLine) {
+        try {
           summaryPage.drawText(explanationLine, {
             x: 70,
             y: summaryY,
@@ -539,33 +606,71 @@ async function generateAnnotatedPDF(text: string, analysis: any, filename: strin
             font: helveticaFont,
             color: rgb(0.3, 0.3, 0.3),
           });
-          
-          explanationLine = word;
-          summaryY -= 15;
-        } else {
-          explanationLine = testLine;
+          summaryY -= 20;
+        } catch (error) {
+          console.warn('Could not draw explanation line due to encoding issue');
         }
-      } catch (error) {
-        console.warn('Skipping word in explanation due to encoding issue:', word);
-        continue;
       }
-    }
-    
-    if (explanationLine) {
-      try {
-        summaryPage.drawText(explanationLine, {
+      
+      // Add plain language explanation
+      const plainLanguage = (clause?.plainLanguage || '').replace(/[^\x20-\x7E]/g, '');
+      if (plainLanguage) {
+        summaryPage.drawText('Plain English:', {
           x: 70,
           y: summaryY,
-          size: 10,
-          font: helveticaFont,
-          color: rgb(0.3, 0.3, 0.3),
+          size: 9,
+          font: helveticaBoldFont,
+          color: rgb(0.2, 0.2, 0.2),
         });
+        summaryY -= 12;
+        
+        const plainWords = plainLanguage.split(' ').filter(word => word.length > 0);
+        let plainLine = '';
+        
+        for (const word of plainWords) {
+          const testLine = plainLine + (plainLine ? ' ' : '') + word;
+          
+          try {
+            const testWidth = helveticaFont.widthOfTextAtSize(testLine, 9);
+            
+            if (testWidth > maxWidth - 20 && plainLine) {
+              summaryPage.drawText(plainLine, {
+                x: 70,
+                y: summaryY,
+                size: 9,
+                font: helveticaFont,
+                color: rgb(0.4, 0.4, 0.4),
+              });
+              
+              plainLine = word;
+              summaryY -= 12;
+            } else {
+              plainLine = testLine;
+            }
+          } catch (error) {
+            continue;
+          }
+        }
+        
+        if (plainLine) {
+          try {
+            summaryPage.drawText(plainLine, {
+              x: 70,
+              y: summaryY,
+              size: 9,
+              font: helveticaFont,
+              color: rgb(0.4, 0.4, 0.4),
+            });
+            summaryY -= 25;
+          } catch (error) {
+            // Skip if encoding fails
+          }
+        }
+      } else {
         summaryY -= 25;
-      } catch (error) {
-        console.warn('Could not draw explanation line due to encoding issue');
       }
-    }
-  });
+    });
+  }
   
   // Save PDF
   const pdfBytes = await pdfDoc.save();
