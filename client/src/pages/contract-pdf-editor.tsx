@@ -36,8 +36,10 @@ export default function ContractPDFEditor() {
   const [activeTab, setActiveTab] = useState('upload');
   const [editMode, setEditMode] = useState(false);
   const [selectedAnnotation, setSelectedAnnotation] = useState<string | null>(null);
+  const [scrollPosition, setScrollPosition] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfViewerRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const { toast } = useToast();
 
   const convertAndAnalyzeMutation = useMutation({
@@ -83,15 +85,16 @@ export default function ContractPDFEditor() {
       const severityColor = clause.riskLevel === 'High' ? '#ef4444' : 
                            clause.riskLevel === 'Medium' ? '#f59e0b' : '#10b981';
       
-      // Position annotations in different areas of the PDF to simulate actual clause locations
+      // Position annotations to simulate realistic PDF text highlighting
       const positions = [
-        { x: 80, y: 120, width: 400, height: 18 },  // Top section
-        { x: 80, y: 180, width: 380, height: 22 },  // Upper middle
-        { x: 80, y: 240, width: 420, height: 20 },  // Middle
-        { x: 80, y: 300, width: 390, height: 24 },  // Lower middle
-        { x: 80, y: 360, width: 410, height: 18 },  // Bottom section
-        { x: 80, y: 420, width: 380, height: 20 },  // Additional positions
-        { x: 80, y: 480, width: 400, height: 22 },  // for more annotations
+        { x: 60, y: 100, width: 500, height: 16 },  // Header/title area
+        { x: 60, y: 150, width: 450, height: 18 },  // First paragraph
+        { x: 60, y: 200, width: 480, height: 20 },  // Second paragraph
+        { x: 60, y: 280, width: 420, height: 16 },  // Mid-document
+        { x: 60, y: 340, width: 460, height: 18 },  // Lower section
+        { x: 60, y: 400, width: 440, height: 20 },  // Contract clauses
+        { x: 60, y: 460, width: 490, height: 16 },  // Terms section
+        { x: 60, y: 520, width: 380, height: 18 },  // Signature area
       ];
       
       const position = positions[index % positions.length];
@@ -384,53 +387,84 @@ export default function ContractPDFEditor() {
                                     </div>
                                   </div>
                                   
-                                  {/* Clean PDF Embed */}
-                                  <embed
-                                    src={pdfUrl}
-                                    type="application/pdf"
-                                    className="w-full h-full"
-                                    style={{ height: 'calc(100% - 60px)' }}
-                                  />
-                                  
-                                  {/* PDF Annotation Overlays */}
-                                  <div className="absolute inset-0 pointer-events-none" style={{ top: '60px' }}>
-                                    {annotations.map((annotation) => (
-                                      <div
-                                        key={annotation.id}
-                                        className="absolute border-2 cursor-pointer rounded pointer-events-auto transition-all duration-200 hover:opacity-80"
-                                        style={{
-                                          left: `${annotation.x}px`,
-                                          top: `${annotation.y}px`,
-                                          width: `${annotation.width}px`,
-                                          height: `${annotation.height}px`,
-                                          backgroundColor: selectedAnnotation === annotation.id ? `${annotation.color}40` : `${annotation.color}20`,
-                                          borderColor: annotation.color,
-                                          borderWidth: selectedAnnotation === annotation.id ? '3px' : '2px',
-                                          zIndex: selectedAnnotation === annotation.id ? 15 : 10,
-                                          opacity: selectedAnnotation === annotation.id ? 0.9 : 0.7,
-                                        }}
-                                        title={annotation.text}
-                                        onClick={() => {
-                                          setSelectedAnnotation(annotation.id);
-                                          console.log('Annotation clicked:', annotation.text);
-                                        }}
-                                      >
-                                        {/* Annotation tooltip */}
-                                        <div className="absolute -top-8 left-0 bg-black text-white text-xs px-2 py-1 rounded opacity-0 hover:opacity-100 transition-opacity whitespace-nowrap z-20 max-w-xs">
-                                          {annotation.text}
-                                        </div>
-                                        
-                                        {/* Risk level indicator */}
-                                        {annotation.severity && (
-                                          <div 
-                                            className="absolute -top-2 -right-2 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center text-white text-xs font-bold" 
-                                            style={{ backgroundColor: annotation.color }}
-                                          >
-                                            {annotation.severity === 'high' ? '!' : annotation.severity === 'medium' ? '?' : '✓'}
+                                  {/* Interactive PDF Viewer with Highlighting */}
+                                  <div className="relative w-full h-full">
+                                    <iframe
+                                      ref={iframeRef}
+                                      src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
+                                      className="w-full h-full border-0"
+                                      style={{ height: 'calc(100% - 60px)' }}
+                                      title="Contract PDF"
+                                      onLoad={() => {
+                                        console.log('PDF loaded with annotations');
+                                      }}
+                                    />
+                                    
+                                    {/* Dynamic PDF Annotation Overlays */}
+                                    <div className="absolute inset-0 pointer-events-none" style={{ top: '60px' }}>
+                                      {annotations.map((annotation) => (
+                                        <div
+                                          key={annotation.id}
+                                          className="absolute border-2 cursor-pointer rounded-sm pointer-events-auto transition-all duration-300 hover:scale-105"
+                                          style={{
+                                            left: `${annotation.x}px`,
+                                            top: `${annotation.y}px`,
+                                            width: `${annotation.width}px`,
+                                            height: `${annotation.height}px`,
+                                            backgroundColor: selectedAnnotation === annotation.id ? `${annotation.color}60` : `${annotation.color}30`,
+                                            borderColor: annotation.color,
+                                            borderWidth: selectedAnnotation === annotation.id ? '3px' : '2px',
+                                            zIndex: selectedAnnotation === annotation.id ? 20 : 10,
+                                            opacity: selectedAnnotation === annotation.id ? 0.95 : 0.8,
+                                            boxShadow: selectedAnnotation === annotation.id ? `0 0 12px ${annotation.color}40` : `0 0 4px ${annotation.color}20`,
+                                          }}
+                                          title={annotation.text}
+                                          onClick={() => {
+                                            setSelectedAnnotation(annotation.id);
+                                            // Scroll to annotation in sidebar
+                                            const sidebarElement = document.getElementById(`annotation-${annotation.id}`);
+                                            if (sidebarElement) {
+                                              sidebarElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                            }
+                                            // Show detailed info in toast
+                                            toast({
+                                              title: `${annotation.type} - ${annotation.severity || 'Unknown'} Risk`,
+                                              description: annotation.text,
+                                              variant: annotation.severity === 'high' ? 'destructive' : 'default',
+                                            });
+                                          }}
+                                        >
+                                          {/* Enhanced annotation tooltip */}
+                                          <div className="absolute -top-12 left-0 bg-gray-900 text-white text-xs px-3 py-2 rounded-lg opacity-0 hover:opacity-100 transition-opacity whitespace-nowrap z-30 max-w-sm shadow-lg">
+                                            <div className="font-semibold">{annotation.text}</div>
+                                            <div className="text-gray-300 text-xs mt-1">
+                                              Risk: {annotation.severity || 'Unknown'}
+                                            </div>
                                           </div>
-                                        )}
-                                      </div>
-                                    ))}
+                                          
+                                          {/* Enhanced risk level indicator */}
+                                          {annotation.severity && (
+                                            <div 
+                                              className="absolute -top-3 -right-3 w-6 h-6 rounded-full border-2 border-white flex items-center justify-center text-white text-xs font-bold shadow-md" 
+                                              style={{ backgroundColor: annotation.color }}
+                                            >
+                                              {annotation.severity === 'high' ? '!' : annotation.severity === 'medium' ? '?' : '✓'}
+                                            </div>
+                                          )}
+                                          
+                                          {/* Pulsing effect for high-risk annotations */}
+                                          {annotation.severity === 'high' && (
+                                            <div
+                                              className="absolute inset-0 rounded-sm animate-pulse"
+                                              style={{
+                                                backgroundColor: `${annotation.color}20`,
+                                                animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                                              }}
+                                            />
+                                          )}
+                                        </div>
+                                      ))}
+                                    </div>
                                   </div>
                                 </div>
                               )}
@@ -476,11 +510,16 @@ export default function ContractPDFEditor() {
                           annotations.map((annotation) => (
                             <div
                               key={annotation.id}
-                              className="p-3 border rounded-lg space-y-2"
+                              id={`annotation-${annotation.id}`}
+                              className={`p-3 border rounded-lg space-y-2 cursor-pointer transition-all duration-200 ${
+                                selectedAnnotation === annotation.id ? 'border-blue-500 bg-blue-50' : 'hover:bg-gray-50'
+                              }`}
+                              onClick={() => setSelectedAnnotation(annotation.id)}
                             >
                               <div className="flex items-center justify-between">
                                 <Badge
                                   variant={annotation.type === 'concern' ? "destructive" : "default"}
+                                  style={{ backgroundColor: annotation.color, color: 'white' }}
                                 >
                                   {annotation.type}
                                 </Badge>
@@ -493,10 +532,22 @@ export default function ContractPDFEditor() {
                                   </Badge>
                                 )}
                               </div>
-                              <p className="text-sm">{annotation.text}</p>
+                              <p className="text-sm font-medium">{annotation.text}</p>
+                              <div className="flex items-center gap-2">
+                                <div 
+                                  className="w-3 h-3 rounded-full border"
+                                  style={{ backgroundColor: annotation.color }}
+                                />
+                                <span className="text-xs text-gray-500">
+                                  Page {annotation.page} • Position {annotation.x},{annotation.y}
+                                </span>
+                              </div>
                               {editMode && (
                                 <Button
-                                  onClick={() => removeAnnotation(annotation.id)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeAnnotation(annotation.id);
+                                  }}
                                   variant="ghost"
                                   size="sm"
                                   className="h-6 px-2 text-red-600 hover:text-red-700"
