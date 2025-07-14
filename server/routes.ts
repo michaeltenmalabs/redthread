@@ -73,8 +73,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Parse the resume file
       const parsedResume = await parseResumeFile(req.file.path, req.file.originalname);
       
-      // Analyze with OpenAI
-      const analysisResult = await analyzeResume(parsedResume.text, targetJob);
+      // Try enhanced analysis with reference data, fallback to standard
+      let analysisResult;
+      try {
+        const { resumeProcessor } = await import("./services/resume-processor");
+        const referenceData = targetJob 
+          ? await resumeProcessor.getReferenceData(targetJob)
+          : null;
+        
+        if (referenceData) {
+          const { analyzeResumeEnhanced } = await import("./services/enhanced-openai");
+          analysisResult = await analyzeResumeEnhanced(
+            parsedResume.text, 
+            targetJob,
+            referenceData.examples,
+            {
+              avgSalary: referenceData.averageSalary || 0,
+              topKeywords: referenceData.topKeywords,
+              successfulPatterns: referenceData.successfulPatterns,
+              hiringTrends: []
+            }
+          );
+        } else {
+          analysisResult = await analyzeResume(parsedResume.text, targetJob);
+        }
+      } catch (enhancedError) {
+        console.warn("Enhanced analysis failed, using standard:", enhancedError);
+        analysisResult = await analyzeResume(parsedResume.text, targetJob);
+      }
       
       // Store the analysis
       const analysisData = {
@@ -176,6 +202,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       res.status(500).json({ error: errorMessage });
+    }
+  });
+
+  // CSV Processing Routes for Resume Database
+  app.post("/api/process-csv", upload.single('csv'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No CSV file uploaded" });
+      }
+
+      const { resumeProcessor } = await import("./services/resume-processor");
+      
+      // Read CSV file
+      const csvContent = fs.readFileSync(req.file.path, 'utf-8');
+      const lines = csvContent.split('\n').filter(line => line.trim());
+      const headers = lines[0].split(',').map(h => h.trim());
+      
+      // Parse CSV data
+      const csvData = lines.slice(1).map(line => {
+        const values = line.split(',').map(v => v.trim());
+        const row: any = {};
+        headers.forEach((header, index) => {
+          row[header] = values[index] || '';
+        });
+        return row;
+      });
+
+      console.log(`Processing ${csvData.length} resumes from CSV...`);
+      
+      // Process resumes in background
+      resumeProcessor.processCSVData(csvData).catch(error => {
+        console.error("Background CSV processing error:", error);
+      });
+
+      // Clean up uploaded file
+      fs.unlink(req.file.path, (err) => {
+        if (err) console.error("Error deleting CSV file:", err);
+      });
+
+      res.json({ 
+        message: `Started processing ${csvData.length} resumes. This will take several minutes.`,
+        count: csvData.length 
+      });
+    } catch (error) {
+      console.error("Error processing CSV:", error);
+      
+      if (req.file) {
+        fs.unlink(req.file.path, (err) => {
+          if (err) console.error("Error deleting CSV file:", err);
+        });
+      }
+      
+      const errorMessage = error instanceof Error ? error.message : "Failed to process CSV";
+      res.status(500).json({ error: errorMessage });
+    }
+  });
+
+  // Get resume database stats
+  app.get("/api/resume-stats", async (req, res) => {
+    try {
+      const { resumeDatabase, resumeReferenceTemplates } = await import("@shared/schema");
+      const { db } = await import("./db");
+      const { sql } = await import("drizzle-orm");
+
+      const [totalResumes] = await db
+        .select({ count: sql`count(*)` })
+        .from(resumeDatabase);
+
+      const [totalTemplates] = await db
+        .select({ count: sql`count(*)` })
+        .from(resumeReferenceTemplates);
+
+      const positionCounts = await db
+        .select({ 
+          position: resumeDatabase.position, 
+          count: sql`count(*)` 
+        })
+        .from(resumeDatabase)
+        .groupBy(resumeDatabase.position)
+        .orderBy(sql`count(*) desc`)
+        .limit(10);
+
+      res.json({
+        totalResumes: totalResumes.count,
+        totalTemplates: totalTemplates.count,
+        topPositions: positionCounts
+      });
+    } catch (error) {
+      console.error("Error fetching resume stats:", error);
+      res.status(500).json({ error: "Failed to fetch resume database stats" });
+    }
+  });
+
+  // Get reference data for a position
+  app.get("/api/reference-data/:position", async (req, res) => {
+    try {
+      const { resumeProcessor } = await import("./services/resume-processor");
+      const position = decodeURIComponent(req.params.position);
+      
+      const referenceData = await resumeProcessor.getReferenceData(position);
+      
+      if (!referenceData) {
+        return res.status(404).json({ error: "No reference data found for this position" });
+      }
+
+      res.json(referenceData);
+    } catch (error) {
+      console.error("Error fetching reference data:", error);
+      res.status(500).json({ error: "Failed to fetch reference data" });
     }
   });
 

@@ -45,13 +45,18 @@ RedThread is a professional full-stack career analysis platform built with React
 4. **Data Storage**: Structured analysis results stored in PostgreSQL
 
 #### AI Integration
-- **Provider**: OpenAI GPT-4o model with expert knowledge base
+- **Provider**: OpenAI GPT-4o model with expert knowledge base + 8,600 resume reference database
+- **Enhanced Analysis Engine**: 
+  - Reference-based analysis using top-performing resumes by position
+  - Real salary benchmarking from market data
+  - Success pattern identification from hired candidates
+  - Market-driven keyword optimization
 - **Resume Analysis Types**: 
   - Overall resume scoring (0-100)
   - Detailed ATS compatibility assessment with technical scoring
-  - Job match scoring
-  - Strengths and weaknesses identification
-  - Actionable improvement suggestions
+  - Job match scoring enhanced with reference templates
+  - Strengths and weaknesses identification with industry context
+  - Actionable improvement suggestions based on successful examples
   - ATS risk assessment and mitigation
 - **Job Analysis Types**:
   - Job quality scoring (0-10) based on transparency and candidate-friendliness
@@ -133,6 +138,8 @@ RedThread is a professional full-stack career analysis platform built with React
 - July 08, 2025: **Added Contract Analysis module** - Legal contract analysis with concerning clause detection, jurisdictional assessment, and plain-language explanations
 - July 08, 2025: **Added shared layout system** - Header/footer components with navigation, removed duplicate headers across pages
 - July 08, 2025: **Contract file upload capability** - Complete file upload support for PDF, Word, and text contract files
+- July 14, 2025: **Enhanced AI Analysis System** - Built comprehensive resume database infrastructure to leverage 8,600 real resumes for enhanced AI feedback
+- July 14, 2025: **Reference-based Analysis** - AI now uses top-performing resume examples and market data to provide more accurate, data-driven recommendations
 
 ## User Preferences
 

@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, json } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, serial, integer, boolean, timestamp, json } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -122,3 +122,47 @@ export const contractAnalysisSchema = z.object({
 export type ContractAnalysisResult = z.infer<typeof contractAnalysisSchema>;
 export type ConcerningClause = z.infer<typeof concerningClauseSchema>;
 export type JurisdictionalNote = z.infer<typeof jurisdictionalNoteSchema>;
+
+// Resume Database Schema for 8,600 resumes
+export const resumeDatabase = pgTable("resume_database", {
+  id: varchar("id").primaryKey().notNull(),
+  name: varchar("name"),
+  email: varchar("email"),
+  phone: varchar("phone"),
+  address: varchar("address"),
+  salary: varchar("salary"), // Keep as varchar since format unknown
+  resumeText: text("resume_text").notNull(),
+  position: varchar("position"),
+  stage: varchar("stage"), // hired, rejected, interview, etc.
+  source: varchar("source"),
+  date: varchar("date"), // Keep as varchar since format unknown
+  
+  // Calculated fields for ranking
+  salaryNumeric: integer("salary_numeric"), // Parsed salary for calculations
+  qualityScore: integer("quality_score"), // AI-calculated quality (0-100)
+  rankScore: integer("rank_score"), // Final calculated rank (0-100)
+  positionLevel: varchar("position_level"), // entry, mid, senior, executive
+  keySkills: text("key_skills").array(), // Extracted key skills
+  keywordDensity: integer("keyword_density"), // Keyword richness score
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const resumeReferenceTemplates = pgTable("resume_reference_templates", {
+  id: varchar("id").primaryKey().notNull(),
+  position: varchar("position").notNull(),
+  positionLevel: varchar("position_level").notNull(),
+  averageSalary: integer("average_salary"),
+  topResumes: text("top_resumes").array(), // IDs of top ranked resumes
+  commonKeywords: text("common_keywords").array(),
+  successPatterns: text("success_patterns").array(),
+  salaryRange: varchar("salary_range"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type ResumeDatabase = typeof resumeDatabase.$inferSelect;
+export type InsertResumeDatabase = typeof resumeDatabase.$inferInsert;
+export type ResumeReferenceTemplate = typeof resumeReferenceTemplates.$inferSelect;
+export type InsertResumeReferenceTemplate = typeof resumeReferenceTemplates.$inferInsert;
