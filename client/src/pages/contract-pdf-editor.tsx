@@ -54,11 +54,7 @@ export default function ContractPDFEditor() {
       setAnalysis(data.analysis);
       setPdfUrl(data.pdfUrl);
       
-      // Create URL for original file to display (only for PDFs)
-      if (file && file.type === 'application/pdf') {
-        const fileUrl = URL.createObjectURL(file);
-        setOriginalFileUrl(fileUrl);
-      }
+      // Don't create local file URL - use server-generated PDF instead
       
       generateAnnotationsFromAnalysis(data.analysis);
       setIsConverting(false);
@@ -344,13 +340,13 @@ export default function ContractPDFEditor() {
                             
                             {/* PDF Viewer with annotations */}
                             <div className="flex-1 overflow-auto bg-white relative">
-                              {(originalFileUrl || pdfUrl) && (
+                              {pdfUrl && (
                                 <div className="h-[600px] relative bg-white">
                                   {/* PDF Viewer */}
                                   <iframe
-                                    src={originalFileUrl || pdfUrl}
+                                    src={pdfUrl}
                                     className="w-full h-full border-0"
-                                    title="Contract PDF"
+                                    title="Contract PDF with Analysis"
                                   />
                                   
                                   {/* Annotation overlays */}
@@ -361,7 +357,7 @@ export default function ContractPDFEditor() {
                                         className="absolute border-2 cursor-pointer rounded pointer-events-auto"
                                         style={{
                                           left: `${annotation.x}px`,
-                                          top: `${annotation.y}px`,
+                                          top: `${annotation.y + 80}px`, // Offset for PDF viewer toolbar
                                           width: `${Math.min(annotation.width, 400)}px`,
                                           height: `${annotation.height}px`,
                                           backgroundColor: `${annotation.color}30`,
@@ -370,7 +366,7 @@ export default function ContractPDFEditor() {
                                         }}
                                         title={annotation.text}
                                       >
-                                        <div className="absolute -top-8 left-0 bg-black text-white text-xs px-2 py-1 rounded opacity-0 hover:opacity-100 transition-opacity whitespace-nowrap">
+                                        <div className="absolute -top-8 left-0 bg-black text-white text-xs px-2 py-1 rounded opacity-0 hover:opacity-100 transition-opacity whitespace-nowrap z-20">
                                           {annotation.text}
                                         </div>
                                         {annotation.type === 'concern' && (
@@ -382,13 +378,13 @@ export default function ContractPDFEditor() {
                                 </div>
                               )}
                               
-                              {!originalFileUrl && !pdfUrl && (
+                              {!pdfUrl && (
                                 <div className="bg-gray-100 min-h-[600px] p-8 rounded shadow-sm relative flex items-center justify-center">
                                   <div className="text-center">
                                     <FileText className="h-16 w-16 mx-auto mb-4 text-gray-300" />
                                     <h3 className="text-lg font-bold mb-4">Contract Analysis View</h3>
                                     <p className="text-sm text-gray-600 mb-6">
-                                      Upload a PDF contract to see it displayed here with highlighted annotations.
+                                      Upload a contract to see the analyzed PDF displayed here with highlighted concerning clauses.
                                     </p>
                                   </div>
                                 </div>
