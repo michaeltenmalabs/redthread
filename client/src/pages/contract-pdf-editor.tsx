@@ -73,8 +73,8 @@ export default function ContractPDFEditor() {
     
     // Create annotations for concerning clauses
     analysisResult.concerningClauses.forEach((clause, index) => {
-      const severityColor = clause.severity === 'high' ? '#ef4444' : 
-                           clause.severity === 'medium' ? '#f59e0b' : '#10b981';
+      const severityColor = clause.riskLevel === 'High' ? '#ef4444' : 
+                           clause.riskLevel === 'Medium' ? '#f59e0b' : '#10b981';
       
       newAnnotations.push({
         id: `concern-${index}`,
@@ -85,8 +85,8 @@ export default function ContractPDFEditor() {
         width: 400,
         height: 40,
         color: severityColor,
-        text: clause.clause,
-        severity: clause.severity
+        text: clause.title,
+        severity: clause.riskLevel.toLowerCase() as 'high' | 'medium' | 'low'
       });
     });
 
@@ -101,7 +101,7 @@ export default function ContractPDFEditor() {
         width: 450,
         height: 60,
         color: '#3b82f6',
-        text: note.note
+        text: note.implications
       });
     });
 
@@ -284,10 +284,10 @@ export default function ContractPDFEditor() {
                 <Badge variant="outline">{annotations.length} annotations</Badge>
                 {analysis && (
                   <Badge 
-                    variant={analysis.riskScore >= 7 ? "destructive" : 
-                            analysis.riskScore >= 4 ? "default" : "secondary"}
+                    variant={analysis.overallRiskScore >= 7 ? "destructive" : 
+                            analysis.overallRiskScore >= 4 ? "default" : "secondary"}
                   >
-                    Risk Score: {analysis.riskScore}/10
+                    Risk Score: {analysis.overallRiskScore}/10
                   </Badge>
                 )}
               </div>
@@ -346,28 +346,29 @@ export default function ContractPDFEditor() {
                                     <div
                                       key={index}
                                       className={`p-4 rounded border-l-4 ${
-                                        clause.severity === 'high' ? 'border-red-500 bg-red-50' :
-                                        clause.severity === 'medium' ? 'border-yellow-500 bg-yellow-50' :
+                                        clause.riskLevel === 'High' ? 'border-red-500 bg-red-50' :
+                                        clause.riskLevel === 'Medium' ? 'border-yellow-500 bg-yellow-50' :
                                         'border-green-500 bg-green-50'
                                       }`}
                                     >
                                       <div className="flex items-start gap-2">
                                         <AlertTriangle className={`h-4 w-4 mt-1 ${
-                                          clause.severity === 'high' ? 'text-red-600' :
-                                          clause.severity === 'medium' ? 'text-yellow-600' :
+                                          clause.riskLevel === 'High' ? 'text-red-600' :
+                                          clause.riskLevel === 'Medium' ? 'text-yellow-600' :
                                           'text-green-600'
                                         }`} />
                                         <div>
-                                          <h4 className="font-medium text-sm">{clause.type}</h4>
-                                          <p className="text-sm text-gray-700 mt-1">{clause.clause}</p>
+                                          <h4 className="font-medium text-sm">{clause.title}</h4>
+                                          <p className="text-sm text-gray-700 mt-1">{clause.description}</p>
+                                          <p className="text-xs text-blue-600 mt-1 italic">{clause.plainLanguage}</p>
                                           <Badge
                                             variant={
-                                              clause.severity === 'high' ? 'destructive' :
-                                              clause.severity === 'medium' ? 'default' : 'secondary'
+                                              clause.riskLevel === 'High' ? 'destructive' :
+                                              clause.riskLevel === 'Medium' ? 'default' : 'secondary'
                                             }
                                             className="mt-2"
                                           >
-                                            {clause.severity} risk
+                                            {clause.riskLevel} risk
                                           </Badge>
                                         </div>
                                       </div>
@@ -480,28 +481,28 @@ export default function ContractPDFEditor() {
                     <div className="space-y-4">
                       {analysis.concerningClauses.map((clause, index) => (
                         <Alert key={index} className={
-                          clause.severity === 'high' ? 'border-red-200 bg-red-50' :
-                          clause.severity === 'medium' ? 'border-yellow-200 bg-yellow-50' :
+                          clause.riskLevel === 'High' ? 'border-red-200 bg-red-50' :
+                          clause.riskLevel === 'Medium' ? 'border-yellow-200 bg-yellow-50' :
                           'border-green-200 bg-green-50'
                         }>
                           <AlertTriangle className={
-                            clause.severity === 'high' ? 'h-4 w-4 text-red-600' :
-                            clause.severity === 'medium' ? 'h-4 w-4 text-yellow-600' :
+                            clause.riskLevel === 'High' ? 'h-4 w-4 text-red-600' :
+                            clause.riskLevel === 'Medium' ? 'h-4 w-4 text-yellow-600' :
                             'h-4 w-4 text-green-600'
                           } />
                           <AlertDescription>
                             <div className="space-y-2">
                               <div className="flex items-center gap-2">
                                 <Badge variant={
-                                  clause.severity === 'high' ? 'destructive' :
-                                  clause.severity === 'medium' ? 'default' : 'secondary'
+                                  clause.riskLevel === 'High' ? 'destructive' :
+                                  clause.riskLevel === 'Medium' ? 'default' : 'secondary'
                                 }>
-                                  {clause.severity}
+                                  {clause.riskLevel}
                                 </Badge>
-                                <span className="font-medium">{clause.type}</span>
+                                <span className="font-medium">{clause.title}</span>
                               </div>
-                              <p className="text-sm font-medium">{clause.clause}</p>
-                              <p className="text-sm text-gray-600">{clause.explanation}</p>
+                              <p className="text-sm font-medium">{clause.description}</p>
+                              <p className="text-sm text-blue-600 italic">{clause.plainLanguage}</p>
                             </div>
                           </AlertDescription>
                         </Alert>
@@ -522,8 +523,14 @@ export default function ContractPDFEditor() {
                       {analysis.jurisdictionalNotes.map((note, index) => (
                         <Alert key={index} className="border-blue-200 bg-blue-50">
                           <AlertDescription>
-                            <p className="text-sm font-medium">{note.note}</p>
-                            <p className="text-sm text-gray-600 mt-1">{note.implication}</p>
+                            <p className="text-sm font-medium">{note.jurisdiction}</p>
+                            <p className="text-sm text-gray-600 mt-1">{note.implications}</p>
+                            <Badge className="mt-2" variant={
+                              note.enforceability === 'Likely Enforceable' ? 'destructive' :
+                              note.enforceability === 'Questionable' ? 'default' : 'secondary'
+                            }>
+                              {note.enforceability}
+                            </Badge>
                           </AlertDescription>
                         </Alert>
                       ))}
