@@ -140,6 +140,7 @@ RedThread is a professional full-stack career analysis platform built with React
 - July 08, 2025: **Contract file upload capability** - Complete file upload support for PDF, Word, and text contract files
 - July 14, 2025: **Enhanced AI Analysis System** - Built comprehensive resume database infrastructure to leverage 8,600 real resumes for enhanced AI feedback
 - July 14, 2025: **Reference-based Analysis** - AI now uses top-performing resume examples and market data to provide more accurate, data-driven recommendations
+- July 14, 2025: **Simplified PDF Viewer** - Fixed browser compatibility issues by replacing complex iframe approach with clean embed-based PDF display for contract analysis
 
 ## User Preferences
 

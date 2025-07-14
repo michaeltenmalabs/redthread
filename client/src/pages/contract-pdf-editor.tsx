@@ -341,166 +341,52 @@ export default function ContractPDFEditor() {
                             {/* PDF Viewer with annotations */}
                             <div className="flex-1 overflow-auto bg-white relative">
                               {pdfUrl && (
-                                <div className="h-[600px] relative bg-white">
-                                  {/* Alternative PDF display approach */}
-                                  <div className="w-full h-full bg-gray-100 rounded-lg border border-gray-200 relative overflow-hidden">
-                                    {/* PDF Preview Header */}
-                                    <div className="bg-gray-50 border-b p-4 flex items-center justify-between">
-                                      <div className="flex items-center gap-2">
-                                        <FileText className="h-5 w-5 text-gray-600" />
-                                        <span className="font-medium text-gray-800">Contract Analysis PDF</span>
-                                      </div>
-                                      <div className="flex gap-2">
-                                        <Button
-                                          onClick={() => window.open(pdfUrl, '_blank')}
-                                          variant="outline"
-                                          size="sm"
-                                          className="rounded-full"
-                                        >
-                                          <Eye className="h-4 w-4 mr-1" />
-                                          View PDF
-                                        </Button>
-                                        <Button
-                                          onClick={handleDownloadPDF}
-                                          variant="outline"
-                                          size="sm"
-                                          className="rounded-full"
-                                        >
-                                          <Download className="h-4 w-4 mr-1" />
-                                          Download
-                                        </Button>
-                                      </div>
+                                <div className="h-[600px] relative bg-white border rounded-lg overflow-hidden">
+                                  {/* Simple PDF Header */}
+                                  <div className="bg-gray-50 border-b p-3 flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                      <FileText className="h-4 w-4 text-gray-600" />
+                                      <span className="text-sm font-medium">Contract Analysis</span>
                                     </div>
-                                    
-                                    {/* Contract Preview with Annotations */}
-                                    <div className="p-6 bg-white h-full overflow-auto relative">
-                                      <div className="max-w-4xl mx-auto bg-white shadow-lg rounded-lg p-8 relative min-h-[800px]">
-                                        {/* Document header */}
-                                        <div className="text-center mb-8">
-                                          <h1 className="text-2xl font-bold text-gray-800 mb-2">Employment Contract Analysis</h1>
-                                          <p className="text-gray-600">Risk Assessment & Concerning Clauses</p>
-                                        </div>
-                                        
-                                        {/* Risk Score */}
-                                        <div className="mb-8 p-4 bg-gray-50 rounded-lg">
-                                          <div className="flex items-center justify-between">
-                                            <span className="text-lg font-semibold">Overall Risk Score:</span>
-                                            <Badge 
-                                              variant={analysis?.overallRiskScore >= 7 ? "destructive" : 
-                                                      analysis?.overallRiskScore >= 4 ? "default" : "secondary"}
-                                              className="text-lg px-3 py-1"
-                                            >
-                                              {analysis?.overallRiskScore}/10
-                                            </Badge>
-                                          </div>
-                                        </div>
-                                        
-                                        {/* Concerning Clauses */}
-                                        <div className="space-y-6">
-                                          {analysis?.concerningClauses?.map((clause, index) => (
-                                            <div
-                                              key={index}
-                                              className={`p-6 rounded-lg border-l-4 relative ${
-                                                clause.riskLevel === 'High' ? 'border-red-500 bg-red-50' :
-                                                clause.riskLevel === 'Medium' ? 'border-yellow-500 bg-yellow-50' :
-                                                'border-green-500 bg-green-50'
-                                              }`}
-                                            >
-                                              {/* Annotation overlay */}
-                                              <div
-                                                className="absolute -inset-1 border-2 rounded-lg pointer-events-none"
-                                                style={{
-                                                  borderColor: clause.riskLevel === 'High' ? '#ef4444' : 
-                                                               clause.riskLevel === 'Medium' ? '#f59e0b' : '#10b981',
-                                                  backgroundColor: `${clause.riskLevel === 'High' ? '#ef4444' : 
-                                                                   clause.riskLevel === 'Medium' ? '#f59e0b' : '#10b981'}20`,
-                                                }}
-                                              />
-                                              
-                                              <div className="relative z-10">
-                                                <div className="flex items-start gap-3">
-                                                  <AlertTriangle className={`h-5 w-5 mt-1 ${
-                                                    clause.riskLevel === 'High' ? 'text-red-600' :
-                                                    clause.riskLevel === 'Medium' ? 'text-yellow-600' :
-                                                    'text-green-600'
-                                                  }`} />
-                                                  <div className="flex-1">
-                                                    <div className="flex items-center gap-2 mb-2">
-                                                      <h3 className="font-bold text-lg">{clause.title}</h3>
-                                                      <Badge
-                                                        variant={
-                                                          clause.riskLevel === 'High' ? 'destructive' :
-                                                          clause.riskLevel === 'Medium' ? 'default' : 'secondary'
-                                                        }
-                                                      >
-                                                        {clause.riskLevel} Risk
-                                                      </Badge>
-                                                    </div>
-                                                    <p className="text-gray-700 mb-3">{clause.description}</p>
-                                                    <div className="bg-blue-50 p-3 rounded border-l-4 border-blue-400">
-                                                      <p className="text-sm font-medium text-blue-800 mb-1">Plain English:</p>
-                                                      <p className="text-blue-700">{clause.plainLanguage}</p>
-                                                    </div>
-                                                  </div>
-                                                </div>
-                                              </div>
-                                            </div>
-                                          ))}
-                                        </div>
-                                        
-                                        {/* Jurisdictional Notes */}
-                                        {analysis?.jurisdictionalNotes && analysis.jurisdictionalNotes.length > 0 && (
-                                          <div className="mt-8 p-6 bg-blue-50 rounded-lg">
-                                            <h3 className="font-bold text-lg mb-4">Jurisdictional Analysis</h3>
-                                            {analysis.jurisdictionalNotes.map((note, index) => (
-                                              <div key={index} className="mb-4 last:mb-0">
-                                                <div className="flex items-center gap-2 mb-2">
-                                                  <span className="font-semibold">{note.jurisdiction}:</span>
-                                                  <Badge variant={
-                                                    note.enforceability === 'Likely Enforceable' ? 'destructive' :
-                                                    note.enforceability === 'Questionable' ? 'default' : 'secondary'
-                                                  }>
-                                                    {note.enforceability}
-                                                  </Badge>
-                                                </div>
-                                                <p className="text-gray-700">{note.implications}</p>
-                                              </div>
-                                            ))}
-                                          </div>
-                                        )}
-                                      </div>
+                                    <div className="flex gap-2">
+                                      <Button
+                                        onClick={() => window.open(pdfUrl, '_blank')}
+                                        variant="outline"
+                                        size="sm"
+                                        className="text-xs"
+                                      >
+                                        <Eye className="h-3 w-3 mr-1" />
+                                        Open PDF
+                                      </Button>
+                                      <Button
+                                        onClick={handleDownloadPDF}
+                                        variant="outline"
+                                        size="sm"
+                                        className="text-xs"
+                                      >
+                                        <Download className="h-3 w-3 mr-1" />
+                                        Download
+                                      </Button>
                                     </div>
                                   </div>
                                   
-                                  {/* Simulated annotation overlays for visual effect */}
-                                  <div className="absolute inset-0 pointer-events-none">
-                                    {annotations.map((annotation) => (
-                                      <div
-                                        key={annotation.id}
-                                        className="absolute border-2 cursor-pointer rounded pointer-events-auto opacity-30"
-                                        style={{
-                                          left: `${annotation.x}px`,
-                                          top: `${annotation.y + 60}px`,
-                                          width: `${Math.min(annotation.width, 100)}px`,
-                                          height: `${annotation.height}px`,
-                                          backgroundColor: `${annotation.color}20`,
-                                          borderColor: annotation.color,
-                                          zIndex: 5,
-                                        }}
-                                        title={annotation.text}
-                                      />
-                                    ))}
-                                  </div>
+                                  {/* Clean PDF Embed */}
+                                  <embed
+                                    src={pdfUrl}
+                                    type="application/pdf"
+                                    className="w-full h-full"
+                                    style={{ height: 'calc(100% - 60px)' }}
+                                  />
                                 </div>
                               )}
                               
                               {!pdfUrl && (
-                                <div className="bg-gray-100 min-h-[600px] p-8 rounded shadow-sm relative flex items-center justify-center">
+                                <div className="bg-gray-50 min-h-[600px] p-8 rounded border flex items-center justify-center">
                                   <div className="text-center">
-                                    <FileText className="h-16 w-16 mx-auto mb-4 text-gray-300" />
-                                    <h3 className="text-lg font-bold mb-4">Contract Analysis View</h3>
-                                    <p className="text-sm text-gray-600 mb-6">
-                                      Upload a contract to see the analyzed PDF displayed here with highlighted concerning clauses.
+                                    <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                                    <h3 className="text-lg font-medium mb-2">PDF Viewer</h3>
+                                    <p className="text-sm text-gray-500">
+                                      Upload a contract to view the analysis
                                     </p>
                                   </div>
                                 </div>
