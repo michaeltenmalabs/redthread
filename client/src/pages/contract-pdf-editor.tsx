@@ -303,34 +303,102 @@ export default function ContractPDFEditor() {
                       className="relative bg-gray-100 h-[800px] overflow-auto"
                     >
                       {pdfUrl ? (
-                        <div className="relative">
-                          <iframe
-                            src={pdfUrl}
-                            className="w-full h-full border-0"
-                            title="Contract PDF"
-                          />
-                          
-                          {/* Overlay annotations */}
-                          {annotations.map((annotation) => (
-                            <div
-                              key={annotation.id}
-                              className="absolute border-2 cursor-pointer"
-                              style={{
-                                left: annotation.x,
-                                top: annotation.y,
-                                width: annotation.width,
-                                height: annotation.height,
-                                backgroundColor: annotation.color + '20',
-                                borderColor: annotation.color,
-                              }}
-                              onClick={() => editMode && removeAnnotation(annotation.id)}
-                              title={annotation.text}
-                            >
-                              {annotation.type === 'concern' && (
-                                <AlertTriangle className="h-4 w-4 text-red-600 absolute top-1 right-1" />
-                              )}
+                        <div className="relative bg-white">
+                          {/* PDF Viewer Alternative for Brave Browser */}
+                          <div className="w-full h-full flex flex-col">
+                            <div className="flex items-center justify-between p-4 bg-gray-50 border-b">
+                              <span className="text-sm font-medium">Contract PDF View</span>
+                              <div className="flex gap-2">
+                                <Button
+                                  onClick={() => window.open(pdfUrl, '_blank')}
+                                  variant="outline"
+                                  size="sm"
+                                  className="rounded-full"
+                                >
+                                  <Eye className="h-4 w-4 mr-1" />
+                                  Open in New Tab
+                                </Button>
+                                <Button
+                                  onClick={handleDownloadPDF}
+                                  variant="outline"
+                                  size="sm"
+                                  className="rounded-full"
+                                >
+                                  <Download className="h-4 w-4 mr-1" />
+                                  Download
+                                </Button>
+                              </div>
                             </div>
-                          ))}
+                            
+                            {/* Simulated PDF content with annotations */}
+                            <div className="flex-1 p-8 overflow-auto bg-white relative">
+                              {/* PDF placeholder with annotation overlays */}
+                              <div className="bg-gray-100 min-h-[600px] p-8 rounded shadow-sm relative">
+                                <h3 className="text-lg font-bold mb-4">Contract Analysis View</h3>
+                                <p className="text-sm text-gray-600 mb-6">
+                                  Your contract has been analyzed and annotated. Click "Open in New Tab" to view the full PDF, 
+                                  or see the concerning clauses highlighted below.
+                                </p>
+                                
+                                {/* Sample contract sections with annotations */}
+                                <div className="space-y-4">
+                                  {analysis?.concerningClauses?.map((clause, index) => (
+                                    <div
+                                      key={index}
+                                      className={`p-4 rounded border-l-4 ${
+                                        clause.severity === 'high' ? 'border-red-500 bg-red-50' :
+                                        clause.severity === 'medium' ? 'border-yellow-500 bg-yellow-50' :
+                                        'border-green-500 bg-green-50'
+                                      }`}
+                                    >
+                                      <div className="flex items-start gap-2">
+                                        <AlertTriangle className={`h-4 w-4 mt-1 ${
+                                          clause.severity === 'high' ? 'text-red-600' :
+                                          clause.severity === 'medium' ? 'text-yellow-600' :
+                                          'text-green-600'
+                                        }`} />
+                                        <div>
+                                          <h4 className="font-medium text-sm">{clause.type}</h4>
+                                          <p className="text-sm text-gray-700 mt-1">{clause.clause}</p>
+                                          <Badge
+                                            variant={
+                                              clause.severity === 'high' ? 'destructive' :
+                                              clause.severity === 'medium' ? 'default' : 'secondary'
+                                            }
+                                            className="mt-2"
+                                          >
+                                            {clause.severity} risk
+                                          </Badge>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                                
+                                {/* Interactive annotation overlay simulation */}
+                                {annotations.map((annotation) => (
+                                  <div
+                                    key={annotation.id}
+                                    className="absolute border-2 cursor-pointer rounded"
+                                    style={{
+                                      left: annotation.x,
+                                      top: annotation.y + 200, // Offset for header
+                                      width: Math.min(annotation.width, 400),
+                                      height: annotation.height,
+                                      backgroundColor: annotation.color + '20',
+                                      borderColor: annotation.color,
+                                    }}
+                                    onClick={() => editMode && removeAnnotation(annotation.id)}
+                                    title={annotation.text}
+                                  >
+                                    {annotation.type === 'concern' && (
+                                      <AlertTriangle className="h-3 w-3 text-red-600 absolute top-1 right-1" />
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
                         </div>
                       ) : (
                         <div className="flex items-center justify-center h-full">
