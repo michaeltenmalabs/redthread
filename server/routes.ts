@@ -375,6 +375,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 async function generateAnnotatedPDF(text: string, analysis: any, filename: string): Promise<string> {
   const { PDFDocument, rgb, StandardFonts } = await import('pdf-lib');
   
+  // Clean the text to handle encoding issues
+  const cleanText = text
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g, '') // Remove control characters
+    .replace(/\r\n/g, '\n')  // Normalize line endings
+    .replace(/\r/g, '\n')    // Normalize line endings
+    .replace(/\n+/g, ' ')    // Replace newlines with spaces for continuous text
+    .replace(/\s+/g, ' ')    // Normalize whitespace
+    .trim();
+  
   // Create a new PDF document
   const pdfDoc = await PDFDocument.create();
   const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -397,16 +406,51 @@ async function generateAnnotatedPDF(text: string, analysis: any, filename: strin
   const fontSize = 12;
   const lineHeight = fontSize * 1.2;
   const maxWidth = width - 100;
-  const words = text.split(' ');
+  const words = cleanText.split(' ').filter(word => word.length > 0);
   let currentLine = '';
   let yPosition = height - 100;
   
   for (const word of words) {
-    const testLine = currentLine + (currentLine ? ' ' : '') + word;
-    const testWidth = helveticaFont.widthOfTextAtSize(testLine, fontSize);
+    // Clean each word to ensure it's encodable
+    const cleanWord = word.replace(/[^\x20-\x7E]/g, ''); // Keep only printable ASCII
+    if (!cleanWord) continue;
     
-    if (testWidth > maxWidth && currentLine) {
-      // Draw current line
+    const testLine = currentLine + (currentLine ? ' ' : '') + cleanWord;
+    
+    try {
+      const testWidth = helveticaFont.widthOfTextAtSize(testLine, fontSize);
+      
+      if (testWidth > maxWidth && currentLine) {
+        // Draw current line
+        page.drawText(currentLine, {
+          x: 50,
+          y: yPosition,
+          size: fontSize,
+          font: helveticaFont,
+          color: rgb(0, 0, 0),
+        });
+        
+        currentLine = cleanWord;
+        yPosition -= lineHeight;
+        
+        // Add new page if needed
+        if (yPosition < 50) {
+          page = pdfDoc.addPage([612, 792]);
+          yPosition = height - 50;
+        }
+      } else {
+        currentLine = testLine;
+      }
+    } catch (error) {
+      // Skip words that can't be encoded
+      console.warn('Skipping word due to encoding issue:', cleanWord);
+      continue;
+    }
+  }
+  
+  // Draw final line
+  if (currentLine) {
+    try {
       page.drawText(currentLine, {
         x: 50,
         y: yPosition,
@@ -414,36 +458,16 @@ async function generateAnnotatedPDF(text: string, analysis: any, filename: strin
         font: helveticaFont,
         color: rgb(0, 0, 0),
       });
-      
-      currentLine = word;
-      yPosition -= lineHeight;
-      
-      // Add new page if needed
-      if (yPosition < 50) {
-        const newPage = pdfDoc.addPage([612, 792]);
-        yPosition = height - 50;
-        page = newPage;
-      }
-    } else {
-      currentLine = testLine;
+    } catch (error) {
+      console.warn('Could not draw final line due to encoding issue');
     }
-  }
-  
-  // Draw final line
-  if (currentLine) {
-    page.drawText(currentLine, {
-      x: 50,
-      y: yPosition,
-      size: fontSize,
-      font: helveticaFont,
-      color: rgb(0, 0, 0),
-    });
   }
   
   // Add annotation highlights for concerning clauses
   analysis.concerningClauses.forEach((clause: any, index: number) => {
-    const clauseText = clause.clause;
-    const textIndex = text.indexOf(clauseText);
+    const clauseText = clause.clause || '';
+    const cleanClauseText = clauseText.replace(/[^\x20-\x7E]/g, '');
+    const textIndex = cleanText.indexOf(cleanClauseText);
     
     if (textIndex !== -1) {
       // Calculate approximate position (simplified)
@@ -457,7 +481,7 @@ async function generateAnnotatedPDF(text: string, analysis: any, filename: strin
         page.drawRectangle({
           x: 45,
           y: highlightY - 5,
-          width: Math.min(clauseText.length * 6, maxWidth),
+          width: Math.min(cleanClauseText.length * 6, maxWidth),
           height: 20,
           color: severityColor,
           opacity: 0.3,
@@ -497,15 +521,38 @@ async function generateAnnotatedPDF(text: string, analysis: any, filename: strin
     summaryY -= 20;
     
     // Add explanation with word wrapping
-    const explanation = clause.explanation;
-    const explanationWords = explanation.split(' ');
+    const explanation = (clause.explanation || '').replace(/[^\x20-\x7E]/g, '');
+    const explanationWords = explanation.split(' ').filter(word => word.length > 0);
     let explanationLine = '';
     
     for (const word of explanationWords) {
       const testLine = explanationLine + (explanationLine ? ' ' : '') + word;
-      const testWidth = helveticaFont.widthOfTextAtSize(testLine, 10);
       
-      if (testWidth > maxWidth - 20 && explanationLine) {
+      try {
+        const testWidth = helveticaFont.widthOfTextAtSize(testLine, 10);
+        
+        if (testWidth > maxWidth - 20 && explanationLine) {
+          summaryPage.drawText(explanationLine, {
+            x: 70,
+            y: summaryY,
+            size: 10,
+            font: helveticaFont,
+            color: rgb(0.3, 0.3, 0.3),
+          });
+          
+          explanationLine = word;
+          summaryY -= 15;
+        } else {
+          explanationLine = testLine;
+        }
+      } catch (error) {
+        console.warn('Skipping word in explanation due to encoding issue:', word);
+        continue;
+      }
+    }
+    
+    if (explanationLine) {
+      try {
         summaryPage.drawText(explanationLine, {
           x: 70,
           y: summaryY,
@@ -513,23 +560,10 @@ async function generateAnnotatedPDF(text: string, analysis: any, filename: strin
           font: helveticaFont,
           color: rgb(0.3, 0.3, 0.3),
         });
-        
-        explanationLine = word;
-        summaryY -= 15;
-      } else {
-        explanationLine = testLine;
+        summaryY -= 25;
+      } catch (error) {
+        console.warn('Could not draw explanation line due to encoding issue');
       }
-    }
-    
-    if (explanationLine) {
-      summaryPage.drawText(explanationLine, {
-        x: 70,
-        y: summaryY,
-        size: 10,
-        font: helveticaFont,
-        color: rgb(0.3, 0.3, 0.3),
-      });
-      summaryY -= 25;
     }
   });
   
