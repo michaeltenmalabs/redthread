@@ -419,73 +419,82 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
       console.log('Full PDF text length:', fullPdfText.length);
       console.log('PDF text preview:', fullPdfText.substring(0, 500));
       
-      // Search for actual clause text in the PDF and assign real page numbers
+      // Store document snippets for text-based highlighting
+      const documentSnippets = [];
+      
+      // Extract snippets and assign pages based on actual text search
       for (let i = 0; i < analysis.concerningClauses.length; i++) {
         const clause = analysis.concerningClauses[i];
         
-        // Extract potential search terms from the clause
-        const searchTerms = [
-          // Common contract section headers
-          'intellectual property', 'IP assignment', 'inventions',
-          'non-compete', 'non-solicitation', 'competing business',
-          'arbitration', 'dispute resolution', 'class action',
-          'termination', 'cause', 'employment at will',
-          'confidential', 'proprietary', 'trade secret',
-          'compensation', 'salary', 'commission'
-        ];
+        console.log(`\n=== CLAUSE ${i}: ${clause.title} ===`);
+        console.log(`Risk Level: ${clause.riskLevel}`);
+        console.log(`Document Snippet: "${clause.documentSnippet || 'No snippet provided'}"`);
         
-        // Find which terms appear in the PDF text
-        const foundTerms = searchTerms.filter(term => 
-          fullPdfText.toLowerCase().includes(term.toLowerCase())
-        );
+        // Store snippet for text search highlighting
+        if (clause.documentSnippet) {
+          documentSnippets.push({
+            clauseIndex: i,
+            snippet: clause.documentSnippet,
+            title: clause.title,
+            riskLevel: clause.riskLevel
+          });
+        }
         
-        console.log(`Clause "${clause.title}" - Found terms in PDF:`, foundTerms);
-        console.log(`=== DOCUMENT SNIPPET ===`);
-        console.log(`"${clause.documentSnippet || 'No snippet provided'}"`);
-        console.log(`========================`);
-        
-        // Distribute clauses across actual pages based on content or evenly
+        // Try to find the snippet in the PDF text for page assignment
         let assignedPage = 1;
-        if (fullPdfText && foundTerms.length > 0) {
-          // Try to find the first occurrence of relevant terms
-          const positions = foundTerms.map(term => 
-            fullPdfText.toLowerCase().indexOf(term.toLowerCase())
-          ).filter(pos => pos >= 0);
+        let snippetPosition = -1;
+        
+        if (fullPdfText && clause.documentSnippet) {
+          // Search for the exact snippet or parts of it
+          const snippet = clause.documentSnippet.toLowerCase();
+          snippetPosition = fullPdfText.toLowerCase().indexOf(snippet);
           
-          if (positions.length > 0) {
-            const firstTermPosition = Math.min(...positions);
-            
-            // Estimate page based on text position (rough calculation)
+          if (snippetPosition >= 0) {
+            // Estimate page based on snippet position
             const textLength = fullPdfText.length;
             const estimatedPage = Math.max(1, Math.min(
-              Math.ceil((firstTermPosition / textLength) * actualPageCount),
+              Math.ceil((snippetPosition / textLength) * actualPageCount),
               actualPageCount
             ));
             assignedPage = estimatedPage;
+            console.log(`Found snippet in PDF at position ${snippetPosition} -> page ${assignedPage}`);
           } else {
-            // Even distribution if no specific terms found
-            assignedPage = (i % actualPageCount) + 1;
+            // Try searching for key words from the snippet
+            const words = snippet.split(' ').filter(word => word.length > 4);
+            for (const word of words) {
+              const wordPos = fullPdfText.toLowerCase().indexOf(word);
+              if (wordPos >= 0) {
+                snippetPosition = wordPos;
+                const textLength = fullPdfText.length;
+                const estimatedPage = Math.max(1, Math.min(
+                  Math.ceil((wordPos / textLength) * actualPageCount),
+                  actualPageCount
+                ));
+                assignedPage = estimatedPage;
+                console.log(`Found keyword "${word}" at position ${wordPos} -> page ${assignedPage}`);
+                break;
+              }
+            }
           }
-        } else {
-          // Fallback to even distribution if no PDF text or no terms found
+        }
+        
+        // Fallback to even distribution if text search fails
+        if (snippetPosition === -1) {
           assignedPage = (i % actualPageCount) + 1;
+          console.log(`No text match found, using fallback page ${assignedPage}`);
         }
         
         // Update the clause with correct page number
         analysis.concerningClauses[i].page = assignedPage;
         
-        console.log(`Clause "${clause.title}" assigned to page ${assignedPage} based on content analysis`);
-        
-        // Add annotation data for PDF highlighting
-        annotations.push({
-          page: assignedPage,
-          type: 'highlight',
-          text: clause.title,
-          color: 'yellow',
-          opacity: 0.4,
-          searchTerms: foundTerms
-        });
+        console.log(`=== END CLAUSE ${i} ===\n`);
       }
+      
+      console.log(`\n=== DOCUMENT SNIPPETS SUMMARY ===`);
+      documentSnippets.forEach((item, idx) => {
+        console.log(`${idx + 1}. ${item.title}: "${item.snippet}"`);
+      });
+      console.log(`================================\n`);
     }
     
     console.log(`Creating ${annotations.length} annotations`);
@@ -514,41 +523,42 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
       // Get all pages for highlighting
       const pages = pdfDoc.getPages();
       
-      // Add yellow highlights for concerning clauses using content-based positioning
+      // Add yellow highlights for concerning clauses using snippet-based positioning
       if (analysis.concerningClauses?.length > 0) {
         analysis.concerningClauses.forEach((clause: any, index: number) => {
           const targetPageIndex = (clause.page || 1) - 1; // Convert to 0-based index
+          
+          console.log(`\n=== HIGHLIGHTING CLAUSE: ${clause.title} ===`);
+          console.log(`Target Page: ${clause.page}`);
+          console.log(`Document Snippet: "${clause.documentSnippet}"`);
           
           // Make sure the page exists
           if (targetPageIndex >= 0 && targetPageIndex < pages.length) {
             const targetPage = pages[targetPageIndex];
             const { width, height } = targetPage.getSize();
             
-            // Position annotations based on content type and spacing
-            let yPosition;
-            switch (clause.title.toLowerCase()) {
-              case 'broad ip assignment':
-              case 'intellectual property':
-                yPosition = height - 200; // Top area where IP clauses typically appear
-                break;
-              case 'non-compete clause':
-              case 'non-compete':
-                yPosition = height - 350; // Middle area
-                break;
-              case 'mandatory arbitration':
-              case 'arbitration':
-                yPosition = height - 500; // Lower middle
-                break;
-              case 'termination for cause':
-              case 'termination':
-                yPosition = height - 300; // Termination sections
-                break;
-              case 'confidentiality overreach':
-              case 'confidentiality':
-                yPosition = height - 400; // Confidentiality sections
-                break;
-              default:
-                yPosition = height - 150 - (index * 80); // Fallback spacing
+            // Use snippet text to determine best highlighting position
+            let yPosition = height - 300; // Default middle position
+            
+            if (clause.documentSnippet) {
+              // Try to position based on snippet content type
+              const snippet = clause.documentSnippet.toLowerCase();
+              
+              if (snippet.includes('intellectual property') || snippet.includes('inventions') || snippet.includes('assigns')) {
+                yPosition = height - 200; // Top area for IP clauses
+              } else if (snippet.includes('compete') || snippet.includes('competing business')) {
+                yPosition = height - 350; // Middle area for non-compete
+              } else if (snippet.includes('arbitration') || snippet.includes('disputes')) {
+                yPosition = height - 500; // Lower for arbitration
+              } else if (snippet.includes('confidential') || snippet.includes('disclose')) {
+                yPosition = height - 450; // Lower-middle for confidentiality
+              }
+              
+              console.log(`Positioned based on snippet content keywords at Y=${yPosition}`);
+            } else {
+              // Fallback positioning
+              yPosition = height - 200 - (index * 80);
+              console.log(`Using fallback positioning at Y=${yPosition}`);
             }
             
             // Ensure position is within page bounds
@@ -556,40 +566,37 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
             
             // Draw prominent highlight rectangle on the correct page
             targetPage.drawRectangle({
-              x: 40,
+              x: 30,
               y: yPosition,
-              width: width - 80,
-              height: 50,
+              width: width - 60,
+              height: 60,
               color: rgb(1, 1, 0), // Bright yellow
-              opacity: 0.5,
+              opacity: 0.6,
             });
             
-            // Add clear text label on the correct page (no emoji to avoid encoding issues)
-            targetPage.drawText(`WARNING: ${clause.title} (${clause.riskLevel} Risk)`, {
-              x: 50,
-              y: yPosition + 20,
+            // Add clear text label showing the actual snippet
+            const displayText = clause.documentSnippet 
+              ? `"${clause.documentSnippet.substring(0, 80)}..."` 
+              : `WARNING: ${clause.title}`;
+              
+            targetPage.drawText(displayText, {
+              x: 40,
+              y: yPosition + 35,
+              size: 10,
+              color: rgb(0, 0, 0),
+            });
+            
+            // Add risk level indicator
+            targetPage.drawText(`${clause.riskLevel} Risk: ${clause.title}`, {
+              x: 40,
+              y: yPosition + 15,
               size: 12,
               color: rgb(0.8, 0, 0), // Red text for warnings
             });
             
-            // Add description snippet
-            const description = clause.description?.substring(0, 60) + '...';
-            targetPage.drawText(description, {
-              x: 50,
-              y: yPosition + 5,
-              size: 8,
-              color: rgb(0.2, 0.2, 0.2),
-            });
-            
-            console.log(`Drew content-based annotation for "${clause.title}" on page ${clause.page} at Y-position ${yPosition}`);
-            console.log(`Clause description: ${clause.description?.substring(0, 100)}...`);
-            console.log(`Document snippet: "${clause.documentSnippet || 'No snippet provided'}"`);
-            
-            // If we have a document snippet, try to search for it in the PDF text for better positioning
-            // Note: fullPdfText is only available in the outer scope where PDF text extraction happened
-            console.log(`=== DOCUMENT SNIPPET ANALYSIS ===`);
-            console.log(`Snippet: "${clause.documentSnippet}"`);
-            console.log(`=================================`);
+            console.log(`Drew snippet-based annotation for "${clause.title}" on page ${clause.page} at Y-position ${yPosition}`);
+            console.log(`Displaying snippet: "${clause.documentSnippet?.substring(0, 50)}..."`);
+            console.log(`=== END HIGHLIGHTING ===\n`);
           } else {
             console.warn(`Page ${clause.page} does not exist for clause "${clause.title}"`);
           }
