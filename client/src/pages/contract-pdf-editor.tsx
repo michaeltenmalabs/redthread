@@ -391,9 +391,9 @@ export default function ContractPDFEditor() {
                                       />
                                       
                                       {/* Dynamic PDF Annotation Overlays - positioned to scroll with PDF */}
-                                      {/* Info overlay showing annotations are embedded */}
-                                      <div className="absolute top-4 right-4 bg-green-100 text-green-800 px-3 py-2 rounded-lg text-sm font-medium shadow-sm">
-                                        ✓ Annotations embedded in PDF
+                                      {/* Info overlay showing text highlighting is applied */}
+                                      <div className="absolute top-4 right-4 bg-yellow-100 text-yellow-800 px-3 py-2 rounded-lg text-sm font-medium shadow-sm">
+                                        ✓ Text highlighted in PDF
                                       </div>
                                     </div>
                                   </div>
