@@ -406,9 +406,15 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
       console.log(`PDF has ${actualPageCount} actual pages`);
       
       // Extract full text from PDF and search for clause locations
-      const pdfParse = await import('pdf-parse');
-      const pdfData = await pdfParse.default(pdfBuffer);
-      const fullPdfText = pdfData.text;
+      let fullPdfText = '';
+      try {
+        const pdfParse = await import('pdf-parse');
+        const pdfData = await pdfParse.default(pdfBuffer);
+        fullPdfText = pdfData.text;
+      } catch (parseError) {
+        console.warn('PDF text extraction failed, using fallback distribution:', parseError.message);
+        fullPdfText = ''; // Will fall back to even distribution
+      }
       
       console.log('Full PDF text length:', fullPdfText.length);
       console.log('PDF text preview:', fullPdfText.substring(0, 500));
@@ -437,21 +443,28 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
         
         // Distribute clauses across actual pages based on content or evenly
         let assignedPage = 1;
-        if (foundTerms.length > 0) {
+        if (fullPdfText && foundTerms.length > 0) {
           // Try to find the first occurrence of relevant terms
-          const firstTermPosition = Math.min(...foundTerms.map(term => 
+          const positions = foundTerms.map(term => 
             fullPdfText.toLowerCase().indexOf(term.toLowerCase())
-          ).filter(pos => pos >= 0));
+          ).filter(pos => pos >= 0);
           
-          // Estimate page based on text position (rough calculation)
-          const textLength = fullPdfText.length;
-          const estimatedPage = Math.min(
-            Math.ceil((firstTermPosition / textLength) * actualPageCount),
-            actualPageCount
-          );
-          assignedPage = estimatedPage || 1;
+          if (positions.length > 0) {
+            const firstTermPosition = Math.min(...positions);
+            
+            // Estimate page based on text position (rough calculation)
+            const textLength = fullPdfText.length;
+            const estimatedPage = Math.max(1, Math.min(
+              Math.ceil((firstTermPosition / textLength) * actualPageCount),
+              actualPageCount
+            ));
+            assignedPage = estimatedPage;
+          } else {
+            // Even distribution if no specific terms found
+            assignedPage = (i % actualPageCount) + 1;
+          }
         } else {
-          // Fallback to even distribution
+          // Fallback to even distribution if no PDF text or no terms found
           assignedPage = (i % actualPageCount) + 1;
         }
         
@@ -548,12 +561,12 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
               opacity: 0.5,
             });
             
-            // Add clear text label on the correct page
-            targetPage.drawText(`⚠️ ${clause.title} (${clause.riskLevel} Risk)`, {
+            // Add clear text label on the correct page (no emoji to avoid encoding issues)
+            targetPage.drawText(`WARNING: ${clause.title} (${clause.riskLevel} Risk)`, {
               x: 50,
               y: yPosition + 20,
               size: 12,
-              color: rgb(0, 0, 0),
+              color: rgb(0.8, 0, 0), // Red text for warnings
             });
             
             // Add description snippet
