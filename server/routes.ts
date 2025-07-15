@@ -455,32 +455,44 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
       const existingPdfBytes = fs.readFileSync(originalPdfPath);
       const pdfDoc = await PDFDocument.load(existingPdfBytes);
       
-      // Get first page for highlighting
-      const firstPage = pdfDoc.getPages()[0];
-      const { width, height } = firstPage.getSize();
+      // Get all pages for highlighting
+      const pages = pdfDoc.getPages();
       
-      // Add yellow highlights for concerning clauses
+      // Add yellow highlights for concerning clauses on their assigned pages
       if (analysis.concerningClauses?.length > 0) {
         analysis.concerningClauses.forEach((clause: any, index: number) => {
-          const yPosition = height - 150 - (index * 50);
+          const targetPageIndex = (clause.page || 1) - 1; // Convert to 0-based index
           
-          // Draw highlight rectangle
-          firstPage.drawRectangle({
-            x: 50,
-            y: yPosition,
-            width: width - 100,
-            height: 30,
-            color: rgb(1, 1, 0), // Yellow
-            opacity: 0.3,
-          });
-          
-          // Add text label
-          firstPage.drawText(clause.title, {
-            x: 55,
-            y: yPosition + 10,
-            size: 8,
-            color: rgb(0, 0, 0),
-          });
+          // Make sure the page exists
+          if (targetPageIndex >= 0 && targetPageIndex < pages.length) {
+            const targetPage = pages[targetPageIndex];
+            const { width, height } = targetPage.getSize();
+            
+            // Position annotations vertically with some spacing
+            const yPosition = height - 150 - (index * 60);
+            
+            // Draw highlight rectangle on the correct page
+            targetPage.drawRectangle({
+              x: 50,
+              y: yPosition,
+              width: width - 100,
+              height: 40,
+              color: rgb(1, 1, 0), // Yellow
+              opacity: 0.4,
+            });
+            
+            // Add text label on the correct page
+            targetPage.drawText(`${clause.title} (${clause.riskLevel})`, {
+              x: 55,
+              y: yPosition + 15,
+              size: 10,
+              color: rgb(0, 0, 0),
+            });
+            
+            console.log(`Drew annotation for "${clause.title}" on page ${clause.page} at position ${yPosition}`);
+          } else {
+            console.warn(`Page ${clause.page} does not exist for clause "${clause.title}"`);
+          }
         });
       }
       
