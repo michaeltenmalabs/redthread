@@ -90,7 +90,7 @@ export default function ContractPDFEditor() {
       return {
         id: `clause-${idx}`,
         type: 'concern',
-        page: clause.page ?? (idx % 2 + 1), // Distribute across pages if no page data
+        page: clause.page ?? 1, // Use backend-assigned page number
         x: clause.x ?? 100 + (idx * 50),
         y: clause.y ?? 200 + (idx * 100),
         width: clause.width ?? 200,
