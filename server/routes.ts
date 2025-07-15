@@ -419,18 +419,30 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
         
         // Find which page contains this clause
         let foundPage = 1;
+        console.log(`Searching for clause "${clause.title}" across ${pages.length} pages`);
+        console.log(`Search terms: ${searchTerms.join(', ')}`);
+        
         for (let pageNum = 0; pageNum < pages.length; pageNum++) {
           const pageText = pages[pageNum].toLowerCase();
           
           // Check if any search terms appear on this page
-          const hasMatch = searchTerms.some(term => 
-            pageText.includes(term.toLowerCase())
-          );
+          const hasMatch = searchTerms.some(term => {
+            const found = pageText.includes(term.toLowerCase());
+            if (found) {
+              console.log(`Found "${term}" on page ${pageNum + 1}`);
+            }
+            return found;
+          });
           
           if (hasMatch) {
             foundPage = pageNum + 1;
+            console.log(`Clause "${clause.title}" assigned to page ${foundPage}`);
             break;
           }
+        }
+        
+        if (foundPage === 1) {
+          console.log(`No specific page found for "${clause.title}", defaulting to page 1`);
         }
         
         // Add text search annotation for the main clause title

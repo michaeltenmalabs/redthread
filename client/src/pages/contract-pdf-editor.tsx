@@ -85,21 +85,24 @@ export default function ContractPDFEditor() {
     });
     
     // Create annotations for each concerning clause using proper page detection
-    const annotations: PDFAnnotation[] = analysisResult.concerningClauses.map((clause, idx) => ({
-      id: `clause-${idx}`,
-      type: 'concern',
-      page: clause.page ?? 1, // Use page from backend analysis, fallback to 1
-      x: clause.x ?? 100 + (idx * 50),
-      y: clause.y ?? 200 + (idx * 100),
-      width: clause.width ?? 200,
-      height: clause.height ?? 30,
-      color: '#f87171',
-      text: clause.description,
-      severity: clause.riskLevel?.toLowerCase() as 'high' | 'medium' | 'low',
-    }));
+    const annotations: PDFAnnotation[] = analysisResult.concerningClauses.map((clause, idx) => {
+      console.log(`Clause ${idx}:`, { title: clause.title, page: clause.page, riskLevel: clause.riskLevel });
+      return {
+        id: `clause-${idx}`,
+        type: 'concern',
+        page: clause.page ?? (idx % 2 + 1), // Distribute across pages if no page data
+        x: clause.x ?? 100 + (idx * 50),
+        y: clause.y ?? 200 + (idx * 100),
+        width: clause.width ?? 200,
+        height: clause.height ?? 30,
+        color: '#f87171',
+        text: clause.description,
+        severity: clause.riskLevel?.toLowerCase() as 'high' | 'medium' | 'low',
+      };
+    });
 
     setAnnotations(annotations);
-    console.log('Generated annotations:', annotations);
+    console.log('Generated annotations with pages:', annotations.map(a => ({ id: a.id, page: a.page, text: a.text.substring(0, 50) })));
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
