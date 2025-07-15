@@ -88,7 +88,8 @@ Provide analysis in JSON format:
       "title": "Clause Type (e.g., 'Broad IP Assignment')",
       "description": "Detailed explanation of the concern and its implications",
       "riskLevel": "High" | "Medium" | "Low",
-      "plainLanguage": "Simple explanation of what this means for the employee"
+      "plainLanguage": "Simple explanation of what this means for the employee",
+      "documentSnippet": "The exact text from the contract that contains this concerning clause (50-200 characters)"
     }
   ],
   "jurisdictionalNotes": [
@@ -112,6 +113,9 @@ ANALYSIS CRITERIA:
 - Translate complex legal language into plain English
 - Generate 5-8 strategic questions for negotiation
 - Provide practical risk assessment for employee
+- **IMPORTANT**: Extract exact text snippets from the contract for each concerning clause
+- Include 50-200 character quotes that show the problematic language
+- Focus on the most concerning phrases or sentences for each issue
 
 
 IMPORTANT: For jurisdictionalNotes.enforceability, use ONLY ONE of these exact values:

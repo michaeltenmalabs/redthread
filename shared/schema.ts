@@ -103,6 +103,7 @@ export const concerningClauseSchema = z.object({
   description: z.string(),
   riskLevel: z.enum(["High", "Medium", "Low"]),
   plainLanguage: z.string(),
+  documentSnippet: z.string().optional(),
   page: z.number().optional(),
   x: z.number().optional(),
   y: z.number().optional(),
