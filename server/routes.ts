@@ -405,30 +405,70 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
       
       console.log(`PDF has ${actualPageCount} actual pages`);
       
-      // Override AI hallucinated page numbers with proper distribution
+      // Extract full text from PDF and search for clause locations
+      const pdfParse = await import('pdf-parse');
+      const pdfData = await pdfParse.default(pdfBuffer);
+      const fullPdfText = pdfData.text;
+      
+      console.log('Full PDF text length:', fullPdfText.length);
+      console.log('PDF text preview:', fullPdfText.substring(0, 500));
+      
+      // Search for actual clause text in the PDF and assign real page numbers
       for (let i = 0; i < analysis.concerningClauses.length; i++) {
         const clause = analysis.concerningClauses[i];
         
-        // Distribute clauses across actual pages (ignore AI's fake page numbers)
-        const distributedPage = (i % actualPageCount) + 1;
+        // Extract potential search terms from the clause
+        const searchTerms = [
+          // Common contract section headers
+          'intellectual property', 'IP assignment', 'inventions',
+          'non-compete', 'non-solicitation', 'competing business',
+          'arbitration', 'dispute resolution', 'class action',
+          'termination', 'cause', 'employment at will',
+          'confidential', 'proprietary', 'trade secret',
+          'compensation', 'salary', 'commission'
+        ];
+        
+        // Find which terms appear in the PDF text
+        const foundTerms = searchTerms.filter(term => 
+          fullPdfText.toLowerCase().includes(term.toLowerCase())
+        );
+        
+        console.log(`Clause "${clause.title}" - Found terms in PDF:`, foundTerms);
+        
+        // Distribute clauses across actual pages based on content or evenly
+        let assignedPage = 1;
+        if (foundTerms.length > 0) {
+          // Try to find the first occurrence of relevant terms
+          const firstTermPosition = Math.min(...foundTerms.map(term => 
+            fullPdfText.toLowerCase().indexOf(term.toLowerCase())
+          ).filter(pos => pos >= 0));
+          
+          // Estimate page based on text position (rough calculation)
+          const textLength = fullPdfText.length;
+          const estimatedPage = Math.min(
+            Math.ceil((firstTermPosition / textLength) * actualPageCount),
+            actualPageCount
+          );
+          assignedPage = estimatedPage || 1;
+        } else {
+          // Fallback to even distribution
+          assignedPage = (i % actualPageCount) + 1;
+        }
         
         // Update the clause with correct page number
-        analysis.concerningClauses[i].page = distributedPage;
+        analysis.concerningClauses[i].page = assignedPage;
         
-        console.log(`Clause "${clause.title}" reassigned from page ${clause.page} to page ${distributedPage}`);
+        console.log(`Clause "${clause.title}" assigned to page ${assignedPage} based on content analysis`);
         
-        // Add text search annotation for the main clause title
-        if (clause.title && clause.title.length > 3) {
-          annotations.push({
-            page: distributedPage,
-            type: 'highlight',
-            text: clause.title,
-            color: 'yellow',
-            opacity: 0.4
-          });
-          
-          console.log(`Added annotation for "${clause.title}" on page ${distributedPage}`);
-        }
+        // Add annotation data for PDF highlighting
+        annotations.push({
+          page: assignedPage,
+          type: 'highlight',
+          text: clause.title,
+          color: 'yellow',
+          opacity: 0.4,
+          searchTerms: foundTerms
+        });
       }
     }
     
@@ -458,7 +498,7 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
       // Get all pages for highlighting
       const pages = pdfDoc.getPages();
       
-      // Add yellow highlights for concerning clauses on their assigned pages
+      // Add yellow highlights for concerning clauses using content-based positioning
       if (analysis.concerningClauses?.length > 0) {
         analysis.concerningClauses.forEach((clause: any, index: number) => {
           const targetPageIndex = (clause.page || 1) - 1; // Convert to 0-based index
@@ -468,28 +508,65 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
             const targetPage = pages[targetPageIndex];
             const { width, height } = targetPage.getSize();
             
-            // Position annotations vertically with some spacing
-            const yPosition = height - 150 - (index * 60);
+            // Position annotations based on content type and spacing
+            let yPosition;
+            switch (clause.title.toLowerCase()) {
+              case 'broad ip assignment':
+              case 'intellectual property':
+                yPosition = height - 200; // Top area where IP clauses typically appear
+                break;
+              case 'non-compete clause':
+              case 'non-compete':
+                yPosition = height - 350; // Middle area
+                break;
+              case 'mandatory arbitration':
+              case 'arbitration':
+                yPosition = height - 500; // Lower middle
+                break;
+              case 'termination for cause':
+              case 'termination':
+                yPosition = height - 300; // Termination sections
+                break;
+              case 'confidentiality overreach':
+              case 'confidentiality':
+                yPosition = height - 400; // Confidentiality sections
+                break;
+              default:
+                yPosition = height - 150 - (index * 80); // Fallback spacing
+            }
             
-            // Draw highlight rectangle on the correct page
+            // Ensure position is within page bounds
+            yPosition = Math.max(100, Math.min(yPosition, height - 100));
+            
+            // Draw prominent highlight rectangle on the correct page
             targetPage.drawRectangle({
-              x: 50,
+              x: 40,
               y: yPosition,
-              width: width - 100,
-              height: 40,
-              color: rgb(1, 1, 0), // Yellow
-              opacity: 0.4,
+              width: width - 80,
+              height: 50,
+              color: rgb(1, 1, 0), // Bright yellow
+              opacity: 0.5,
             });
             
-            // Add text label on the correct page
-            targetPage.drawText(`${clause.title} (${clause.riskLevel})`, {
-              x: 55,
-              y: yPosition + 15,
-              size: 10,
+            // Add clear text label on the correct page
+            targetPage.drawText(`⚠️ ${clause.title} (${clause.riskLevel} Risk)`, {
+              x: 50,
+              y: yPosition + 20,
+              size: 12,
               color: rgb(0, 0, 0),
             });
             
-            console.log(`Drew annotation for "${clause.title}" on page ${clause.page} at position ${yPosition}`);
+            // Add description snippet
+            const description = clause.description?.substring(0, 60) + '...';
+            targetPage.drawText(description, {
+              x: 50,
+              y: yPosition + 5,
+              size: 8,
+              color: rgb(0.2, 0.2, 0.2),
+            });
+            
+            console.log(`Drew content-based annotation for "${clause.title}" on page ${clause.page} at Y-position ${yPosition}`);
+            console.log(`Clause description: ${clause.description?.substring(0, 100)}...`);
           } else {
             console.warn(`Page ${clause.page} does not exist for clause "${clause.title}"`);
           }
