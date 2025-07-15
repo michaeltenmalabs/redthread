@@ -496,45 +496,49 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
         });
       }
       
-      // Add summary box
-      const summaryX = width - 200;
-      const summaryY = height - 120;
-      
-      firstPage.drawRectangle({
-        x: summaryX,
-        y: summaryY,
-        width: 180,
-        height: 100,
-        color: rgb(0.95, 0.95, 0.95),
-        opacity: 0.9,
-      });
-      
-      const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
-      const helveticaBoldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-      
-      firstPage.drawText('Contract Analysis', {
-        x: summaryX + 10,
-        y: summaryY + 75,
-        size: 12,
-        font: helveticaBoldFont,
-        color: rgb(0, 0, 0),
-      });
-      
-      firstPage.drawText(`Risk Score: ${analysis.overallRiskScore}/10`, {
-        x: summaryX + 10,
-        y: summaryY + 55,
-        size: 10,
-        font: helveticaFont,
-        color: rgb(0, 0, 0),
-      });
-      
-      firstPage.drawText(`Concerns: ${analysis.concerningClauses?.length || 0}`, {
-        x: summaryX + 10,
-        y: summaryY + 35,
-        size: 10,
-        font: helveticaFont,
-        color: rgb(0, 0, 0),
-      });
+      // Add summary box on first page  
+      if (pages.length > 0) {
+        const firstPage = pages[0];
+        const { width: firstPageWidth, height: firstPageHeight } = firstPage.getSize();
+        const summaryX = firstPageWidth - 200;
+        const summaryY = firstPageHeight - 120;
+        
+        const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        const helveticaBoldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+        
+        firstPage.drawRectangle({
+          x: summaryX,
+          y: summaryY,
+          width: 180,
+          height: 100,
+          color: rgb(0.95, 0.95, 0.95),
+          opacity: 0.9,
+        });
+        
+        firstPage.drawText('Contract Analysis', {
+          x: summaryX + 10,
+          y: summaryY + 75,
+          size: 12,
+          font: helveticaBoldFont,
+          color: rgb(0, 0, 0),
+        });
+        
+        firstPage.drawText(`Risk Score: ${analysis.overallRiskScore}/10`, {
+          x: summaryX + 10,
+          y: summaryY + 55,
+          size: 10,
+          font: helveticaFont,
+          color: rgb(0, 0, 0),
+        });
+        
+        firstPage.drawText(`Concerns: ${analysis.concerningClauses?.length || 0}`, {
+          x: summaryX + 10,
+          y: summaryY + 35,
+          size: 10,
+          font: helveticaFont,
+          color: rgb(0, 0, 0),
+        });
+      }
       
       // Save the annotated PDF
       const pdfBytes = await pdfDoc.save();
