@@ -88,7 +88,8 @@ Provide analysis in JSON format:
       "title": "Clause Type (e.g., 'Broad IP Assignment')",
       "description": "Detailed explanation of the concern and its implications",
       "riskLevel": "High" | "Medium" | "Low",
-      "plainLanguage": "Simple explanation of what this means for the employee"
+      "plainLanguage": "Simple explanation of what this means for the employee",
+      "page": number (optional - estimated page number where this clause appears in the contract)
     }
   ],
   "jurisdictionalNotes": [
@@ -112,6 +113,7 @@ ANALYSIS CRITERIA:
 - Translate complex legal language into plain English
 - Generate 5-8 strategic questions for negotiation
 - Provide practical risk assessment for employee
+- If analyzing multi-page contracts, try to estimate the page number where each concerning clause appears
 
 IMPORTANT: For jurisdictionalNotes.enforceability, use ONLY ONE of these exact values:
 - "Likely Enforceable"

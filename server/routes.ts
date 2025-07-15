@@ -398,6 +398,14 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
     const annotations = [];
     
     if (analysis.concerningClauses?.length > 0) {
+      // First, extract text from all pages to find where each clause appears
+      const pdfParse = await import('pdf-parse');
+      const pdfData = await pdfParse.default(pdfBuffer);
+      const fullText = pdfData.text;
+      
+      // Split text into pages (approximate - PDF parsing doesn't give exact page breaks)
+      const pages = fullText.split('\n\n\n').filter(page => page.trim().length > 50);
+      
       for (let i = 0; i < analysis.concerningClauses.length; i++) {
         const clause = analysis.concerningClauses[i];
         
@@ -409,17 +417,33 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
           ...(clause.description?.split(' ').slice(0, 8).filter(word => word.length > 3) || [])
         ].filter(Boolean);
         
-        // Add text search annotation for each search term
-        for (const searchTerm of searchTerms) {
-          if (searchTerm && searchTerm.length > 3) {
-            annotations.push({
-              page: Math.floor(i / 3) + 1, // Distribute across pages
-              type: 'highlight',
-              text: searchTerm,
-              color: 'yellow',
-              opacity: 0.4
-            });
+        // Find which page contains this clause
+        let foundPage = 1;
+        for (let pageNum = 0; pageNum < pages.length; pageNum++) {
+          const pageText = pages[pageNum].toLowerCase();
+          
+          // Check if any search terms appear on this page
+          const hasMatch = searchTerms.some(term => 
+            pageText.includes(term.toLowerCase())
+          );
+          
+          if (hasMatch) {
+            foundPage = pageNum + 1;
+            break;
           }
+        }
+        
+        // Add text search annotation for the main clause title
+        if (clause.title && clause.title.length > 3) {
+          annotations.push({
+            page: foundPage,
+            type: 'highlight',
+            text: clause.title,
+            color: 'yellow',
+            opacity: 0.4
+          });
+          
+          console.log(`Added annotation for "${clause.title}" on page ${foundPage}`);
         }
       }
     }

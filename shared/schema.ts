@@ -103,6 +103,11 @@ export const concerningClauseSchema = z.object({
   description: z.string(),
   riskLevel: z.enum(["High", "Medium", "Low"]),
   plainLanguage: z.string(),
+  page: z.number().optional(),
+  x: z.number().optional(),
+  y: z.number().optional(),
+  width: z.number().optional(),
+  height: z.number().optional(),
 });
 
 export const jurisdictionalNoteSchema = z.object({

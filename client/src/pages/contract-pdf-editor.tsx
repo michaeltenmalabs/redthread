@@ -79,14 +79,27 @@ export default function ContractPDFEditor() {
 
   // Annotations are now handled server-side and embedded directly in the PDF
   const generateAnnotationsFromAnalysis = (analysisResult: ContractAnalysisResult) => {
-    // No need for client-side annotations - they're now embedded in the PDF
     console.log('Analysis complete - annotations will be embedded in the PDF:', {
       concerningClauses: analysisResult.concerningClauses.length,
       jurisdictionalNotes: analysisResult.jurisdictionalNotes.length
     });
     
-    // Clear any existing annotations since they're now in the PDF
-    setAnnotations([]);
+    // Create annotations for each concerning clause using proper page detection
+    const annotations: PDFAnnotation[] = analysisResult.concerningClauses.map((clause, idx) => ({
+      id: `clause-${idx}`,
+      type: 'concern',
+      page: clause.page ?? 1, // Use page from backend analysis, fallback to 1
+      x: clause.x ?? 100 + (idx * 50),
+      y: clause.y ?? 200 + (idx * 100),
+      width: clause.width ?? 200,
+      height: clause.height ?? 30,
+      color: '#f87171',
+      text: clause.description,
+      severity: clause.riskLevel?.toLowerCase() as 'high' | 'medium' | 'low',
+    }));
+
+    setAnnotations(annotations);
+    console.log('Generated annotations:', annotations);
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
