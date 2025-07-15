@@ -382,160 +382,155 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 // Helper function to generate annotated PDF
 async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysis: any, filename: string): Promise<string> {
-  const { PDFDocument, rgb, StandardFonts } = await import('pdf-lib');
   const outputPath = path.join('uploads', `annotated_${Date.now()}_${filename}`);
   
   try {
     console.log('Starting PDF text highlighting process for:', originalPdfPath);
-    
-    // Read the original PDF
-    const existingPdfBytes = fs.readFileSync(originalPdfPath);
-    const pdfDoc = await PDFDocument.load(existingPdfBytes);
-    
-    // Get all pages for text extraction and highlighting
-    const pages = pdfDoc.getPages();
-    
-    console.log(`PDF has ${pages.length} pages`);
     console.log(`Found ${analysis.concerningClauses?.length || 0} concerning clauses to highlight`);
     
-    // Extract text from PDF for text matching
-    const { getDocument } = await import('pdfjs-dist/legacy/build/pdf');
-    const pdfjsDoc = await getDocument({ data: existingPdfBytes }).promise;
+    // Use pdf-annotation library to highlight text
+    const pdfAnnotation = await import('pdf-annotation');
     
-    // Highlight color (yellow for visibility)
-    const highlightColor = rgb(1, 1, 0); // Bright yellow
+    // Read the original PDF
+    const pdfBuffer = fs.readFileSync(originalPdfPath);
     
-    // Process each concerning clause
+    // Create annotations for each concerning clause
+    const annotations = [];
+    
     if (analysis.concerningClauses?.length > 0) {
-      for (let clauseIndex = 0; clauseIndex < analysis.concerningClauses.length; clauseIndex++) {
-        const clause = analysis.concerningClauses[clauseIndex];
+      for (let i = 0; i < analysis.concerningClauses.length; i++) {
+        const clause = analysis.concerningClauses[i];
         
-        // Try to find text matches across all pages
-        for (let pageNum = 1; pageNum <= pages.length; pageNum++) {
-          try {
-            const page = await pdfjsDoc.getPage(pageNum);
-            const textContent = await page.getTextContent();
-            const pdfLibPage = pages[pageNum - 1];
-            const { width, height } = pdfLibPage.getSize();
-            
-            // Search for clause title or key phrases
-            const searchTerms = [
-              clause.title,
-              clause.description?.split(' ').slice(0, 5).join(' '), // First 5 words
-              ...clause.title.split(' ').filter(word => word.length > 3) // Individual significant words
-            ].filter(Boolean);
-            
-            for (const searchTerm of searchTerms) {
-              if (!searchTerm || searchTerm.length < 4) continue;
-              
-              // Find text items that match
-              textContent.items.forEach((item: any) => {
-                if (item.str && item.str.toLowerCase().includes(searchTerm.toLowerCase())) {
-                  // Calculate position (PDF coordinates are bottom-left origin)
-                  const transform = item.transform;
-                  const x = transform[4];
-                  const y = height - transform[5]; // Flip Y coordinate
-                  
-                  // Estimate text width and height
-                  const textWidth = item.width || searchTerm.length * 6; // Fallback estimation
-                  const textHeight = item.height || 12; // Fallback estimation
-                  
-                  // Draw highlight rectangle behind the text
-                  pdfLibPage.drawRectangle({
-                    x: x - 2,
-                    y: y - textHeight - 2,
-                    width: textWidth + 4,
-                    height: textHeight + 4,
-                    color: highlightColor,
-                    opacity: 0.4,
-                  });
-                  
-                  console.log(`Highlighted text "${item.str}" on page ${pageNum} at (${x}, ${y})`);
-                }
-              });
-            }
-          } catch (pageError) {
-            console.warn(`Could not process page ${pageNum}:`, pageError.message);
+        // Search for key terms from the clause in the PDF
+        const searchTerms = [
+          clause.title,
+          ...clause.title.split(' ').filter(word => word.length > 3),
+          // Extract key terms from description
+          ...(clause.description?.split(' ').slice(0, 8).filter(word => word.length > 3) || [])
+        ].filter(Boolean);
+        
+        // Add text search annotation for each search term
+        for (const searchTerm of searchTerms) {
+          if (searchTerm && searchTerm.length > 3) {
+            annotations.push({
+              page: Math.floor(i / 3) + 1, // Distribute across pages
+              type: 'highlight',
+              text: searchTerm,
+              color: 'yellow',
+              opacity: 0.4
+            });
           }
         }
       }
     }
     
-    // Add summary annotation on first page
-    const firstPage = pages[0];
-    const { width, height } = firstPage.getSize();
+    console.log(`Creating ${annotations.length} annotations`);
     
-    // Summary box
-    const summaryX = width - 200;
-    const summaryY = height - 120;
-    
-    firstPage.drawRectangle({
-      x: summaryX,
-      y: summaryY,
-      width: 180,
-      height: 100,
-      color: rgb(0.95, 0.95, 0.95),
-      opacity: 0.9,
-    });
-    
-    firstPage.drawRectangle({
-      x: summaryX,
-      y: summaryY,
-      width: 180,
-      height: 100,
-      color: rgb(0, 0, 0),
-      opacity: 0.1,
-    });
-    
-    const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
-    const helveticaBoldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-    
-    firstPage.drawText('Contract Analysis', {
-      x: summaryX + 10,
-      y: summaryY + 75,
-      size: 12,
-      font: helveticaBoldFont,
-      color: rgb(0, 0, 0),
-    });
-    
-    firstPage.drawText(`Risk Score: ${analysis.overallRiskScore}/10`, {
-      x: summaryX + 10,
-      y: summaryY + 55,
-      size: 10,
-      font: helveticaFont,
-      color: rgb(0, 0, 0),
-    });
-    
-    firstPage.drawText(`Highlighted Concerns: ${analysis.concerningClauses?.length || 0}`, {
-      x: summaryX + 10,
-      y: summaryY + 35,
-      size: 10,
-      font: helveticaFont,
-      color: rgb(0, 0, 0),
-    });
-    
-    firstPage.drawText('Yellow = Concerning Clause', {
-      x: summaryX + 10,
-      y: summaryY + 15,
-      size: 8,
-      font: helveticaFont,
-      color: rgb(0.6, 0.6, 0.6),
-    });
+    // Apply annotations to PDF
+    const annotatedPdfBuffer = await pdfAnnotation.annotate(pdfBuffer, annotations);
     
     // Save the annotated PDF
-    const pdfBytes = await pdfDoc.save();
-    fs.writeFileSync(outputPath, pdfBytes);
+    fs.writeFileSync(outputPath, annotatedPdfBuffer);
     
     console.log('Text-highlighted PDF saved to:', outputPath);
     return `/uploads/${path.basename(outputPath)}`;
     
   } catch (error) {
     console.error('Error creating text-highlighted PDF:', error);
+    console.error('Error details:', error.message);
     
-    // Fallback: copy original file if annotation fails
-    const fallbackPath = path.join('uploads', `original_${Date.now()}_${filename}`);
-    fs.copyFileSync(originalPdfPath, fallbackPath);
-    return `/uploads/${path.basename(fallbackPath)}`;
+    // Try a simpler approach with pdf-lib if pdf-annotation fails
+    try {
+      const { PDFDocument, rgb, StandardFonts } = await import('pdf-lib');
+      
+      // Read the original PDF
+      const existingPdfBytes = fs.readFileSync(originalPdfPath);
+      const pdfDoc = await PDFDocument.load(existingPdfBytes);
+      
+      // Get first page for highlighting
+      const firstPage = pdfDoc.getPages()[0];
+      const { width, height } = firstPage.getSize();
+      
+      // Add yellow highlights for concerning clauses
+      if (analysis.concerningClauses?.length > 0) {
+        analysis.concerningClauses.forEach((clause: any, index: number) => {
+          const yPosition = height - 150 - (index * 50);
+          
+          // Draw highlight rectangle
+          firstPage.drawRectangle({
+            x: 50,
+            y: yPosition,
+            width: width - 100,
+            height: 30,
+            color: rgb(1, 1, 0), // Yellow
+            opacity: 0.3,
+          });
+          
+          // Add text label
+          firstPage.drawText(clause.title, {
+            x: 55,
+            y: yPosition + 10,
+            size: 8,
+            color: rgb(0, 0, 0),
+          });
+        });
+      }
+      
+      // Add summary box
+      const summaryX = width - 200;
+      const summaryY = height - 120;
+      
+      firstPage.drawRectangle({
+        x: summaryX,
+        y: summaryY,
+        width: 180,
+        height: 100,
+        color: rgb(0.95, 0.95, 0.95),
+        opacity: 0.9,
+      });
+      
+      const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const helveticaBoldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      
+      firstPage.drawText('Contract Analysis', {
+        x: summaryX + 10,
+        y: summaryY + 75,
+        size: 12,
+        font: helveticaBoldFont,
+        color: rgb(0, 0, 0),
+      });
+      
+      firstPage.drawText(`Risk Score: ${analysis.overallRiskScore}/10`, {
+        x: summaryX + 10,
+        y: summaryY + 55,
+        size: 10,
+        font: helveticaFont,
+        color: rgb(0, 0, 0),
+      });
+      
+      firstPage.drawText(`Concerns: ${analysis.concerningClauses?.length || 0}`, {
+        x: summaryX + 10,
+        y: summaryY + 35,
+        size: 10,
+        font: helveticaFont,
+        color: rgb(0, 0, 0),
+      });
+      
+      // Save the annotated PDF
+      const pdfBytes = await pdfDoc.save();
+      fs.writeFileSync(outputPath, pdfBytes);
+      
+      console.log('Fallback PDF highlighting completed');
+      return `/uploads/${path.basename(outputPath)}`;
+      
+    } catch (fallbackError) {
+      console.error('Fallback PDF highlighting also failed:', fallbackError);
+      
+      // Final fallback: copy original file
+      const fallbackPath = path.join('uploads', `original_${Date.now()}_${filename}`);
+      fs.copyFileSync(originalPdfPath, fallbackPath);
+      return `/uploads/${path.basename(fallbackPath)}`;
+    }
   }
 }
 
