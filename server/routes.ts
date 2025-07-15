@@ -440,7 +440,9 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
         );
         
         console.log(`Clause "${clause.title}" - Found terms in PDF:`, foundTerms);
-        console.log(`Document snippet: "${clause.documentSnippet || 'No snippet provided'}"`);
+        console.log(`=== DOCUMENT SNIPPET ===`);
+        console.log(`"${clause.documentSnippet || 'No snippet provided'}"`);
+        console.log(`========================`);
         
         // Distribute clauses across actual pages based on content or evenly
         let assignedPage = 1;
@@ -584,14 +586,10 @@ async function generateAnnotatedPDFFromOriginal(originalPdfPath: string, analysi
             console.log(`Document snippet: "${clause.documentSnippet || 'No snippet provided'}"`);
             
             // If we have a document snippet, try to search for it in the PDF text for better positioning
-            if (clause.documentSnippet && fullPdfText) {
-              const snippetPosition = fullPdfText.toLowerCase().indexOf(clause.documentSnippet.toLowerCase());
-              if (snippetPosition >= 0) {
-                console.log(`Found snippet in PDF at character position ${snippetPosition}`);
-              } else {
-                console.log(`Snippet not found in extracted PDF text - using default positioning`);
-              }
-            }
+            // Note: fullPdfText is only available in the outer scope where PDF text extraction happened
+            console.log(`=== DOCUMENT SNIPPET ANALYSIS ===`);
+            console.log(`Snippet: "${clause.documentSnippet}"`);
+            console.log(`=================================`);
           } else {
             console.warn(`Page ${clause.page} does not exist for clause "${clause.title}"`);
           }
