@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout/layout";
 import ResumeAnalysis from "@/pages/resume-analysis";
 import JobAnalysis from "@/pages/job-analysis";
+import JobListings from "@/pages/job-listings";
 import ContractAnalysis from "@/pages/contract-analysis";
 import ContractPDFEditor from "@/pages/contract-pdf-editor";
 import MobilePreview from "@/pages/mobile-preview";
@@ -23,6 +24,7 @@ function Router() {
             <Route path="/" component={ResumeAnalysis} />
             <Route path="/resume-analysis" component={ResumeAnalysis} />
             <Route path="/job-analysis" component={JobAnalysis} />
+            <Route path="/job-listings" component={JobListings} />
             <Route path="/contract-analysis" component={ContractAnalysis} />
             <Route path="/contract-pdf-editor" component={ContractPDFEditor} />
             <Route component={NotFound} />

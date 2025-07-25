@@ -1,4 +1,5 @@
 import { pgTable, text, varchar, serial, integer, boolean, timestamp, json } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -172,3 +173,40 @@ export type ResumeDatabase = typeof resumeDatabase.$inferSelect;
 export type InsertResumeDatabase = typeof resumeDatabase.$inferInsert;
 export type ResumeReferenceTemplate = typeof resumeReferenceTemplates.$inferSelect;
 export type InsertResumeReferenceTemplate = typeof resumeReferenceTemplates.$inferInsert;
+
+// Job listings table
+export const jobListings = pgTable("job_listings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title").notNull(),
+  company: varchar("company").notNull(),
+  location: varchar("location").notNull(),
+  salaryRange: varchar("salary_range"),
+  description: text("description").notNull(),
+  requirements: text("requirements"),
+  benefits: text("benefits"),
+  jobType: varchar("job_type").notNull(), // full-time, part-time, contract, etc.
+  experienceLevel: varchar("experience_level").notNull(), // entry, mid, senior
+  postedDate: timestamp("posted_date").defaultNow(),
+  applicationUrl: varchar("application_url"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Resume-Job matching results table
+export const resumeJobMatches = pgTable("resume_job_matches", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  resumeAnalysisId: integer("resume_analysis_id").references(() => resumeAnalyses.id),
+  jobListingId: varchar("job_listing_id").references(() => jobListings.id),
+  matchScore: integer("match_score").notNull(), // 0-100
+  strengthsMatch: text("strengths_match"),
+  skillsMatch: text("skills_match"),
+  experienceMatch: text("experience_match"),
+  improvementSuggestions: text("improvement_suggestions"),
+  missingSkills: text("missing_skills"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type JobListing = typeof jobListings.$inferSelect;
+export type InsertJobListing = typeof jobListings.$inferInsert;
+export type ResumeJobMatch = typeof resumeJobMatches.$inferSelect;
+export type InsertResumeJobMatch = typeof resumeJobMatches.$inferInsert;

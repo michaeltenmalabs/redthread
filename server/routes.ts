@@ -975,3 +975,4 @@ async function generateAnnotatedPDF(text: string, analysis: any, filename: strin
   // Return relative URL that can be accessed by frontend
   return `/uploads/${tempFilename}`;
 }
+

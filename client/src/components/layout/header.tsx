@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { FileText, Briefcase, ScrollText, Smartphone, Edit, Phone } from "lucide-react";
+import { FileText, Briefcase, ScrollText, Smartphone, Edit, Phone, Search } from "lucide-react";
 
 export function Header() {
   const [location] = useLocation();
@@ -8,6 +8,7 @@ export function Header() {
   const navItems = [
     { href: "/resume-analysis", label: "Resume Analysis", icon: FileText },
     { href: "/job-analysis", label: "Job Analysis", icon: Briefcase },
+    { href: "/job-listings", label: "Job Listings", icon: Search },
     { href: "/contract-analysis", label: "Contract Analysis", icon: ScrollText },
     { href: "/contract-pdf-editor", label: "PDF Editor", icon: Edit },
     { href: "/mobile-preview", label: "Mobile Preview", icon: Smartphone },
