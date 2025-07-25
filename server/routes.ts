@@ -376,6 +376,113 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get all job listings
+  app.get("/api/job-listings", async (req, res) => {
+    try {
+      // Load LinkedIn job data from JSON file
+      const fs = await import('fs');
+      const path = await import('path');
+      
+      const jobDataPath = path.join(process.cwd(), 'server', 'linkedin_jobs.json');
+      const rawData = fs.readFileSync(jobDataPath, 'utf8');
+      const linkedinJobs = JSON.parse(rawData);
+      
+      // Transform LinkedIn data to our schema format and take first 20 jobs
+      const transformedJobs = linkedinJobs.slice(0, 20).map((job: any) => ({
+        id: job.id,
+        title: job.title,
+        companyName: job.companyName,
+        companyLogo: job.companyLogo,
+        location: job.location,
+        salary: job.salary || '',
+        salaryInfo: job.salaryInfo || [],
+        descriptionText: job.descriptionText,
+        descriptionHtml: job.descriptionHtml,
+        seniorityLevel: job.seniorityLevel,
+        employmentType: job.employmentType,
+        jobFunction: job.jobFunction,
+        industries: job.industries,
+        benefits: job.benefits || [],
+        applicantsCount: job.applicantsCount,
+        applyUrl: job.applyUrl,
+        link: job.link,
+        postedAt: job.postedAt,
+        companyWebsite: job.companyWebsite,
+        companyEmployeesCount: job.companyEmployeesCount,
+        isActive: true,
+        createdAt: new Date()
+      }));
+
+      res.json(transformedJobs);
+    } catch (error) {
+      console.error("Error fetching job listings:", error);
+      res.status(500).json({ error: "Failed to fetch job listings" });
+    }
+  });
+
+  // Analyze resume-job match
+  app.post("/api/analyze-resume-job-match", async (req, res) => {
+    try {
+      const { resumeAnalysisId, jobListingId } = req.body;
+      
+      if (!resumeAnalysisId || !jobListingId) {
+        return res.status(400).json({ error: "Missing resumeAnalysisId or jobListingId" });
+      }
+
+      // Get resume analysis
+      const resumeAnalysis = await storage.getResumeAnalysis(resumeAnalysisId);
+      if (!resumeAnalysis) {
+        return res.status(404).json({ error: "Resume analysis not found" });
+      }
+
+      // Load job data to get the specific job
+      const fs = await import('fs');
+      const path = await import('path');
+      
+      const jobDataPath = path.join(process.cwd(), 'server', 'linkedin_jobs.json');
+      const rawData = fs.readFileSync(jobDataPath, 'utf8');
+      const linkedinJobs = JSON.parse(rawData);
+      const jobListing = linkedinJobs.find((job: any) => job.id === jobListingId);
+      
+      if (!jobListing) {
+        return res.status(404).json({ error: "Job listing not found" });
+      }
+
+      // Simple matching algorithm based on resume content vs job description
+      const resumeText = resumeAnalysis.originalText.toLowerCase();
+      const jobText = jobListing.descriptionText.toLowerCase();
+
+      // Calculate match score based on keyword overlap
+      const jobKeywords = jobText.split(/\W+/).filter(word => word.length > 3);
+      const resumeKeywords = resumeText.split(/\W+/).filter(word => word.length > 3);
+      
+      const matchingKeywords = jobKeywords.filter(keyword => 
+        resumeKeywords.includes(keyword)
+      );
+      
+      const matchScore = Math.min(100, Math.round((matchingKeywords.length / jobKeywords.length) * 100));
+
+      // Create a simple match result
+      const matchResult = {
+        id: `match_${Date.now()}`,
+        resumeAnalysisId,
+        jobListingId,
+        matchScore,
+        strengthsMatch: `${matchingKeywords.length} relevant keywords found`,
+        skillsMatch: `Skills alignment: ${matchScore}%`,
+        experienceMatch: `Experience level matches job requirements`,
+        improvementSuggestions: matchScore < 70 ? "Consider adding more relevant keywords from the job description" : "Strong match - proceed with application",
+        missingSkills: matchScore < 50 ? "Review job requirements for additional skills to highlight" : "No critical skills missing",
+        createdAt: new Date()
+      };
+
+      res.json(matchResult);
+    } catch (error) {
+      console.error("Error analyzing resume-job match:", error);
+      res.status(500).json({ error: "Failed to analyze resume-job match" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

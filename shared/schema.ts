@@ -174,20 +174,28 @@ export type InsertResumeDatabase = typeof resumeDatabase.$inferInsert;
 export type ResumeReferenceTemplate = typeof resumeReferenceTemplates.$inferSelect;
 export type InsertResumeReferenceTemplate = typeof resumeReferenceTemplates.$inferInsert;
 
-// Job listings table
+// Job listings table (LinkedIn format)
 export const jobListings = pgTable("job_listings", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: varchar("id").primaryKey(),
   title: varchar("title").notNull(),
-  company: varchar("company").notNull(),
+  companyName: varchar("company_name").notNull(),
+  companyLogo: varchar("company_logo"),
   location: varchar("location").notNull(),
-  salaryRange: varchar("salary_range"),
-  description: text("description").notNull(),
-  requirements: text("requirements"),
-  benefits: text("benefits"),
-  jobType: varchar("job_type").notNull(), // full-time, part-time, contract, etc.
-  experienceLevel: varchar("experience_level").notNull(), // entry, mid, senior
-  postedDate: timestamp("posted_date").defaultNow(),
-  applicationUrl: varchar("application_url"),
+  salary: varchar("salary"),
+  salaryInfo: text("salary_info").array(),
+  descriptionText: text("description_text").notNull(),
+  descriptionHtml: text("description_html"),
+  seniorityLevel: varchar("seniority_level"),
+  employmentType: varchar("employment_type"),
+  jobFunction: varchar("job_function"),
+  industries: varchar("industries"),
+  benefits: text("benefits").array(),
+  applicantsCount: varchar("applicants_count"),
+  applyUrl: varchar("apply_url"),
+  link: varchar("link"),
+  postedAt: varchar("posted_at"),
+  companyWebsite: varchar("company_website"),
+  companyEmployeesCount: integer("company_employees_count"),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });

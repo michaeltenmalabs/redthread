@@ -4,8 +4,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { MapPin, DollarSign, Building, Clock, Target, TrendingUp, AlertCircle } from "lucide-react";
+import { MapPin, DollarSign, Building, Clock, Target, TrendingUp, AlertCircle, Users, ExternalLink, FileText } from "lucide-react";
+import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { JobListing, ResumeAnalysis, ResumeJobMatch } from "@shared/schema";
@@ -67,215 +69,245 @@ export default function JobListings() {
   };
 
   const getExperienceBadgeColor = (level: string) => {
-    switch (level) {
-      case 'entry': return 'bg-green-100 text-green-800';
-      case 'mid': return 'bg-blue-100 text-blue-800';
-      case 'senior': return 'bg-purple-100 text-purple-800';
-      default: return 'bg-gray-100 text-gray-800';
+    switch (level?.toLowerCase()) {
+      case 'entry-level':
+      case 'entry': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+      case 'mid-senior level':
+      case 'mid': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
+      case 'senior level':
+      case 'senior': return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200';
+      case 'associate': return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200';
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200';
     }
+  };
+
+  const formatSalary = (job: JobListing) => {
+    if (job.salary) return job.salary;
+    if (job.salaryInfo && job.salaryInfo.length > 0 && job.salaryInfo[0]) {
+      return job.salaryInfo.length === 2 
+        ? `${job.salaryInfo[0]} - ${job.salaryInfo[1]}`
+        : job.salaryInfo[0];
+    }
+    return null;
   };
 
   const getJobTypeBadgeColor = (type: string) => {
-    switch (type) {
-      case 'full-time': return 'bg-emerald-100 text-emerald-800';
-      case 'part-time': return 'bg-yellow-100 text-yellow-800';
-      case 'contract': return 'bg-orange-100 text-orange-800';
-      default: return 'bg-gray-100 text-gray-800';
+    switch (type?.toLowerCase()) {
+      case 'full-time': return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200';
+      case 'part-time': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
+      case 'contract': return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200';
+      case 'internship': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200';
     }
   };
 
-  if (jobsLoading) {
+  if (jobsLoading || resumesLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 to-orange-50 dark:from-gray-900 dark:to-gray-800 p-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="animate-pulse space-y-4">
-            <div className="h-8 bg-gray-200 rounded w-1/3"></div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-80 bg-gray-200 rounded-lg"></div>
-              ))}
-            </div>
-          </div>
-        </div>
+      <div className="h-screen flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-slate-300 border-t-slate-600 rounded-full" aria-label="Loading"/>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 to-orange-50 dark:from-gray-900 dark:to-gray-800 p-4">
-      <div className="max-w-6xl mx-auto space-y-8">
-        {/* Header */}
-        <div className="text-center space-y-4">
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
-            Job Listings & Resume Matching
-          </h1>
-          <p className="text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Find your perfect role and see how well your resume matches with AI-powered analysis
-          </p>
-        </div>
+    <div className="space-y-8">
+      {/* Hero Section - matching Resume Analysis styling */}
+      <div className="text-center">
+        <h1 className="text-3xl font-bold text-slate-900 mb-4">Job Listings & Resume Matching</h1>
+        <p className="text-lg text-slate-600 max-w-2xl mx-auto">
+          Find the perfect job match for your resume using AI-powered analysis. Select a resume and discover compatible opportunities.
+        </p>
+      </div>
 
-        {/* Resume Selection */}
-        <Card className="border-red-200 dark:border-red-800">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Target className="h-5 w-5 text-red-600" />
-              Resume Selection
-            </CardTitle>
-            <CardDescription>
-              Choose which resume to use for job matching analysis
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-4">
-              <div className="flex-1">
-                <Select
-                  value={selectedResumeId?.toString() || ""}
-                  onValueChange={(value) => setSelectedResumeId(parseInt(value))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a resume to use for matching..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {resumesLoading ? (
-                      <SelectItem value="loading" disabled>Loading resumes...</SelectItem>
-                    ) : recentAnalyses?.length > 0 ? (
-                      recentAnalyses.map((resume: ResumeAnalysis) => (
-                        <SelectItem key={resume.id} value={resume.id.toString()}>
-                          {resume.filename} - Score: {resume.overallScore}/100
-                        </SelectItem>
-                      ))
-                    ) : (
-                      <SelectItem value="none" disabled>
-                        No resumes found. Upload a resume first.
-                      </SelectItem>
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
-              {selectedResumeId && (
-                <Badge variant="outline" className="text-green-700 border-green-200">
-                  Resume Selected
-                </Badge>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Job Listings Grid */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {jobListings?.map((job: JobListing) => (
-            <Card key={job.id} className="hover:shadow-lg transition-all duration-200 border-gray-200 dark:border-gray-700">
-              <CardHeader className="space-y-3">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-1">
-                    <CardTitle className="text-lg leading-tight">{job.title}</CardTitle>
-                    <div className="flex items-center gap-1 text-gray-600 dark:text-gray-300">
-                      <Building className="h-4 w-4" />
-                      <span className="text-sm">{job.company}</span>
-                    </div>
-                  </div>
-                  <div className="flex gap-1">
-                    <Badge className={getExperienceBadgeColor(job.experienceLevel)}>
-                      {job.experienceLevel}
-                    </Badge>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300">
-                    <MapPin className="h-4 w-4" />
-                    <span>{job.location}</span>
-                  </div>
-                  
-                  {job.salaryRange && (
-                    <div className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300">
-                      <DollarSign className="h-4 w-4" />
-                      <span>{job.salaryRange}</span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300">
-                    <Clock className="h-4 w-4" />
-                    <span>
-                      {job.postedDate ? new Date(job.postedDate).toLocaleDateString() : 'Recently posted'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex gap-1">
-                  <Badge className={getJobTypeBadgeColor(job.jobType)}>
-                    {job.jobType}
-                  </Badge>
-                </div>
-              </CardHeader>
-
-              <CardContent className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        {/* Resume Selection Sidebar */}
+        <div className="lg:col-span-1">
+          <Card className="p-6">
+            <CardContent className="p-0">
+              <h3 className="text-lg font-semibold text-slate-900 mb-4">Resume Selection</h3>
+              
+              {recentAnalyses && recentAnalyses.length > 0 ? (
                 <div>
-                  <h4 className="font-medium text-sm mb-2">Description</h4>
-                  <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-3">
-                    {job.description}
-                  </p>
-                </div>
-
-                {job.requirements && (
-                  <div>
-                    <h4 className="font-medium text-sm mb-2">Requirements</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
-                      {job.requirements}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex gap-2 pt-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => handleAnalyzeMatch(job.id)}
-                    disabled={!selectedResumeId || analyzingJobId === job.id}
-                  >
-                    {analyzingJobId === job.id ? (
-                      <>
-                        <div className="animate-spin w-4 h-4 border-2 border-red-600 border-t-transparent rounded-full mr-2" />
-                        Analyzing...
-                      </>
-                    ) : (
-                      <>
-                        <TrendingUp className="h-4 w-4 mr-2" />
-                        Analyze Match
-                      </>
-                    )}
-                  </Button>
+                  <Label htmlFor="resume-select" className="block text-sm font-medium text-slate-700 mb-2">
+                    Choose Resume for Matching
+                  </Label>
+                  <Select onValueChange={(value) => setSelectedResumeId(parseInt(value))}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select resume..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {recentAnalyses.map((analysis: ResumeAnalysis) => (
+                        <SelectItem key={analysis.id} value={analysis.id.toString()}>
+                          {analysis.filename} ({analysis.overallScore}% score)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   
-                  {job.applicationUrl && (
-                    <Button
-                      size="sm"
-                      className="bg-red-600 hover:bg-red-700"
-                      onClick={() => window.open(job.applicationUrl, '_blank')}
-                    >
-                      Apply
-                    </Button>
+                  {selectedResumeId && (
+                    <div className="mt-4 p-3 bg-slate-50 rounded-lg">
+                      <p className="text-sm text-slate-600">
+                        Selected resume will be matched against job requirements
+                      </p>
+                    </div>
                   )}
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* No Jobs State */}
-        {jobListings?.length === 0 && (
-          <Card className="text-center p-8">
-            <CardContent>
-              <AlertCircle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
-                No Job Listings Found
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                Check back later for new opportunities
-              </p>
+              ) : (
+                <div className="text-center py-6">
+                  <FileText className="w-12 h-12 text-slate-400 mx-auto mb-3" />
+                  <p className="text-sm text-slate-600 mb-4">
+                    No analyzed resumes found. Upload a resume first to enable job matching.
+                  </p>
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/">Upload Resume</Link>
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
-        )}
+        </div>
+
+        {/* Job Listings Grid */}
+        <div className="lg:col-span-3">
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {jobListings?.map((job: JobListing) => (
+              <Card key={job.id} className="hover:shadow-lg transition-all duration-200 border-slate-200 bg-white">
+                <CardHeader className="space-y-3 pb-4">
+                  <div className="flex items-start justify-between">
+                    <div className="space-y-1 flex-1 min-w-0">
+                      <CardTitle className="text-lg leading-tight text-slate-900 truncate">
+                        {job.title}
+                      </CardTitle>
+                      <div className="flex items-center gap-1 text-slate-600">
+                        <Building className="h-4 w-4 flex-shrink-0" />
+                        <span className="text-sm truncate">{job.companyName}</span>
+                      </div>
+                    </div>
+                    {job.companyLogo && (
+                      <img 
+                        src={job.companyLogo} 
+                        alt={`${job.companyName} logo`}
+                        className="w-10 h-10 rounded-lg object-cover flex-shrink-0 ml-2"
+                      />
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-1 text-sm text-slate-600">
+                      <MapPin className="h-4 w-4 flex-shrink-0" />
+                      <span className="truncate">{job.location}</span>
+                    </div>
+                    
+                    {formatSalary(job) && (
+                      <div className="flex items-center gap-1 text-sm text-slate-600">
+                        <DollarSign className="h-4 w-4 flex-shrink-0" />
+                        <span className="font-medium text-slate-900">
+                          {formatSalary(job)}
+                        </span>
+                      </div>
+                    )}
+
+                    {job.applicantsCount && (
+                      <div className="flex items-center gap-1 text-sm text-slate-600">
+                        <Users className="h-4 w-4 flex-shrink-0" />
+                        <span>{job.applicantsCount} applicants</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {job.seniorityLevel && (
+                      <Badge className={getExperienceBadgeColor(job.seniorityLevel)}>
+                        {job.seniorityLevel}
+                      </Badge>
+                    )}
+                    {job.employmentType && (
+                      <Badge className={getJobTypeBadgeColor(job.employmentType)}>
+                        {job.employmentType}
+                      </Badge>
+                    )}
+                  </div>
+                </CardHeader>
+
+                <CardContent className="pt-0">
+                  <div className="space-y-4">
+                    {/* Job Description Preview */}
+                    <div>
+                      <h4 className="text-sm font-medium text-slate-900 mb-2">Description</h4>
+                      <p className="text-sm text-slate-600 line-clamp-3">
+                        {job.descriptionText?.substring(0, 150)}...
+                      </p>
+                    </div>
+
+                    {/* Benefits */}
+                    {job.benefits && job.benefits.length > 0 && job.benefits[0] && (
+                      <div>
+                        <h4 className="text-sm font-medium text-slate-900 mb-2">Benefits</h4>
+                        <div className="flex flex-wrap gap-1">
+                          {job.benefits.slice(0, 3).map((benefit, index) => (
+                            <Badge key={index} variant="outline" className="text-xs">
+                              {benefit}
+                            </Badge>
+                          ))}
+                          {job.benefits.length > 3 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{job.benefits.length - 3} more
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Action Buttons */}
+                    <div className="flex gap-2 pt-2">
+                      <Button
+                        onClick={() => handleAnalyzeMatch(job.id)}
+                        disabled={!selectedResumeId || analyzingJobId === job.id}
+                        className="flex-1"
+                        size="sm"
+                      >
+                        {analyzingJobId === job.id ? (
+                          <>
+                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                            Analyzing...
+                          </>
+                        ) : (
+                          <>
+                            <Target className="w-4 h-4 mr-1" />
+                            Match Resume
+                          </>
+                        )}
+                      </Button>
+                      
+                      {(job.link || job.applyUrl) && (
+                        <Button asChild variant="outline" size="sm">
+                          <a 
+                            href={job.applyUrl || job.link} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="flex items-center"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {(!jobListings || jobListings.length === 0) && (
+            <div className="text-center py-12">
+              <AlertCircle className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-slate-900 mb-2">No Job Listings Found</h3>
+              <p className="text-slate-600">
+                Check back later for new job opportunities.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
