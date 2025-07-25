@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +27,13 @@ export default function JobListings() {
   const { data: recentAnalyses, isLoading: resumesLoading } = useQuery({
     queryKey: ["/api/analyses/recent"],
   });
+
+  // Auto-select the first resume if available and none selected
+  useEffect(() => {
+    if (Array.isArray(recentAnalyses) && recentAnalyses.length > 0 && !selectedResumeId) {
+      setSelectedResumeId(recentAnalyses[0].id);
+    }
+  }, [recentAnalyses, selectedResumeId]);
 
   // Mutation for analyzing resume-job match
   const matchMutation = useMutation({
@@ -126,7 +133,7 @@ export default function JobListings() {
             <CardContent className="p-0">
               <h3 className="text-lg font-semibold text-slate-900 mb-4">Resume Selection</h3>
               
-              {recentAnalyses && recentAnalyses.length > 0 ? (
+              {Array.isArray(recentAnalyses) && recentAnalyses.length > 0 ? (
                 <div>
                   <Label htmlFor="resume-select" className="block text-sm font-medium text-slate-700 mb-2">
                     Choose Resume for Matching
@@ -136,7 +143,7 @@ export default function JobListings() {
                       <SelectValue placeholder="Select resume..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {recentAnalyses.map((analysis: ResumeAnalysis) => (
+                      {Array.isArray(recentAnalyses) && recentAnalyses.map((analysis: ResumeAnalysis) => (
                         <SelectItem key={analysis.id} value={analysis.id.toString()}>
                           {analysis.filename} ({analysis.overallScore}% score)
                         </SelectItem>
@@ -170,7 +177,7 @@ export default function JobListings() {
         {/* Job Listings Grid */}
         <div className="lg:col-span-3">
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {jobListings?.map((job: JobListing) => (
+            {Array.isArray(jobListings) && jobListings.map((job: JobListing) => (
               <Card key={job.id} className="hover:shadow-lg transition-all duration-200 border-slate-200 bg-white">
                 <CardHeader className="space-y-3 pb-4">
                   <div className="flex items-start justify-between">
@@ -235,12 +242,12 @@ export default function JobListings() {
                     <div>
                       <h4 className="text-sm font-medium text-slate-900 mb-2">Description</h4>
                       <p className="text-sm text-slate-600 line-clamp-3">
-                        {job.descriptionText?.substring(0, 150)}...
+                        {job.descriptionText ? job.descriptionText.substring(0, 150) + "..." : "No description available"}
                       </p>
                     </div>
 
                     {/* Benefits */}
-                    {job.benefits && job.benefits.length > 0 && job.benefits[0] && (
+                    {Array.isArray(job.benefits) && job.benefits.length > 0 && job.benefits[0] && (
                       <div>
                         <h4 className="text-sm font-medium text-slate-900 mb-2">Benefits</h4>
                         <div className="flex flex-wrap gap-1">
@@ -298,7 +305,7 @@ export default function JobListings() {
             ))}
           </div>
 
-          {(!jobListings || jobListings.length === 0) && (
+          {(!Array.isArray(jobListings) || jobListings.length === 0) && (
             <div className="text-center py-12">
               <AlertCircle className="w-12 h-12 text-slate-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-slate-900 mb-2">No Job Listings Found</h3>
