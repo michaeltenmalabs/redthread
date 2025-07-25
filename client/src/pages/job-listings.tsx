@@ -14,7 +14,8 @@ import type { JobListing, ResumeAnalysis, ResumeJobMatch } from "@shared/schema"
 
 export default function JobListings() {
   const [selectedResumeId, setSelectedResumeId] = useState<number | null>(null);
-  const [analyzingJobId, setAnalyzingJobId] = useState<string | null>(null);
+  const [jobMatches, setJobMatches] = useState<Record<string, number>>({});
+  const [isCalculatingMatches, setIsCalculatingMatches] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -35,44 +36,67 @@ export default function JobListings() {
     }
   }, [recentAnalyses, selectedResumeId]);
 
-  // Mutation for analyzing resume-job match
-  const matchMutation = useMutation({
-    mutationFn: async ({ resumeAnalysisId, jobListingId }: { resumeAnalysisId: number; jobListingId: string }) => {
-      const response = await apiRequest("POST", "/api/analyze-resume-job-match", {
-        resumeAnalysisId,
-        jobListingId,
-      });
-      return response.json();
-    },
-    onSuccess: (data: ResumeJobMatch, variables) => {
-      toast({
-        title: "Match Analysis Complete",
-        description: `Match score: ${data.matchScore}% for this position`,
-      });
-      setAnalyzingJobId(null);
-    },
-    onError: (error) => {
-      toast({
-        title: "Analysis Failed",
-        description: "Failed to analyze job match. Please try again.",
-        variant: "destructive",
-      });
-      setAnalyzingJobId(null);
-    },
-  });
+  // Calculate match percentages when resume is selected or jobs are loaded
+  useEffect(() => {
+    async function calculateAllMatches() {
+      if (!selectedResumeId || !Array.isArray(jobListings) || jobListings.length === 0) {
+        return;
+      }
 
-  const handleAnalyzeMatch = (jobId: string) => {
-    if (!selectedResumeId) {
-      toast({
-        title: "Select Resume",
-        description: "Please select a resume to analyze the match",
-        variant: "destructive",
-      });
-      return;
+      setIsCalculatingMatches(true);
+      const matches: Record<string, number> = {};
+
+      try {
+        // Calculate matches for all jobs in parallel
+        const matchPromises = jobListings.map(async (job: JobListing) => {
+          try {
+            const response = await apiRequest("POST", "/api/analyze-resume-job-match", {
+              resumeAnalysisId: selectedResumeId,
+              jobListingId: job.id,
+            });
+            const matchData = await response.json();
+            return { jobId: job.id, matchScore: matchData.matchScore || 0 };
+          } catch (error) {
+            console.error(`Failed to calculate match for job ${job.id}:`, error);
+            return { jobId: job.id, matchScore: 0 };
+          }
+        });
+
+        const results = await Promise.all(matchPromises);
+        results.forEach(({ jobId, matchScore }) => {
+          matches[jobId] = matchScore;
+        });
+
+        setJobMatches(matches);
+      } catch (error) {
+        console.error("Failed to calculate job matches:", error);
+        toast({
+          title: "Match Calculation Failed",
+          description: "Unable to calculate job matches. Please try again.",
+          variant: "destructive",
+        });
+      } finally {
+        setIsCalculatingMatches(false);
+      }
     }
 
-    setAnalyzingJobId(jobId);
-    matchMutation.mutate({ resumeAnalysisId: selectedResumeId, jobListingId: jobId });
+    calculateAllMatches();
+  }, [selectedResumeId, jobListings, toast]);
+
+  // Sort jobs by match percentage (highest first)
+  const sortedJobListings = Array.isArray(jobListings) 
+    ? [...jobListings].sort((a, b) => {
+        const matchA = jobMatches[a.id] || 0;
+        const matchB = jobMatches[b.id] || 0;
+        return matchB - matchA; // Sort descending (highest match first)
+      })
+    : [];
+
+  const getMatchBadgeColor = (matchScore: number) => {
+    if (matchScore >= 80) return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+    if (matchScore >= 60) return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
+    if (matchScore >= 40) return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
+    return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
   };
 
   const getExperienceBadgeColor = (level: string) => {
@@ -154,8 +178,15 @@ export default function JobListings() {
                   {selectedResumeId && (
                     <div className="mt-4 p-3 bg-slate-50 rounded-lg">
                       <p className="text-sm text-slate-600">
-                        Selected resume will be matched against job requirements
+                        {isCalculatingMatches 
+                          ? "Calculating job matches..." 
+                          : `Found ${Object.keys(jobMatches).length} job matches`}
                       </p>
+                      {isCalculatingMatches && (
+                        <div className="mt-2">
+                          <div className="animate-spin w-4 h-4 border-2 border-slate-300 border-t-slate-600 rounded-full" />
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -176,12 +207,37 @@ export default function JobListings() {
 
         {/* Job Listings Grid */}
         <div className="lg:col-span-3">
+          {selectedResumeId && (
+            <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <h3 className="text-sm font-medium text-blue-900 mb-1">
+                Jobs sorted by match percentage
+              </h3>
+              <p className="text-xs text-blue-700">
+                {isCalculatingMatches 
+                  ? "Calculating matches for all positions..." 
+                  : `Showing ${sortedJobListings.length} jobs ranked by compatibility`}
+              </p>
+            </div>
+          )}
+          
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {Array.isArray(jobListings) && jobListings.map((job: JobListing) => (
-              <Card key={job.id} className="hover:shadow-lg transition-all duration-200 border-slate-200 bg-white">
+            {sortedJobListings.map((job: JobListing) => {
+              const matchScore = jobMatches[job.id];
+              
+              return (
+              <Card key={job.id} className="hover:shadow-lg transition-all duration-200 border-slate-200 bg-white relative">
+                {/* Match Score Badge */}
+                {selectedResumeId && matchScore !== undefined && (
+                  <div className="absolute top-4 right-4 z-10">
+                    <Badge className={getMatchBadgeColor(matchScore)}>
+                      {matchScore}% match
+                    </Badge>
+                  </div>
+                )}
+                
                 <CardHeader className="space-y-3 pb-4">
                   <div className="flex items-start justify-between">
-                    <div className="space-y-1 flex-1 min-w-0">
+                    <div className="space-y-1 flex-1 min-w-0 pr-20">
                       <CardTitle className="text-lg leading-tight text-slate-900 truncate">
                         {job.title}
                       </CardTitle>
@@ -267,34 +323,16 @@ export default function JobListings() {
 
                     {/* Action Buttons */}
                     <div className="flex gap-2 pt-2">
-                      <Button
-                        onClick={() => handleAnalyzeMatch(job.id)}
-                        disabled={!selectedResumeId || analyzingJobId === job.id}
-                        className="flex-1"
-                        size="sm"
-                      >
-                        {analyzingJobId === job.id ? (
-                          <>
-                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-                            Analyzing...
-                          </>
-                        ) : (
-                          <>
-                            <Target className="w-4 h-4 mr-1" />
-                            Match Resume
-                          </>
-                        )}
-                      </Button>
-                      
                       {(job.link || job.applyUrl) && (
-                        <Button asChild variant="outline" size="sm">
+                        <Button asChild className="flex-1" size="sm">
                           <a 
-                            href={job.applyUrl || job.link} 
+                            href={job.applyUrl || job.link || ""} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="flex items-center"
+                            className="flex items-center justify-center"
                           >
-                            <ExternalLink className="w-4 h-4" />
+                            <ExternalLink className="w-4 h-4 mr-2" />
+                            Apply Now
                           </a>
                         </Button>
                       )}
@@ -302,10 +340,11 @@ export default function JobListings() {
                   </div>
                 </CardContent>
               </Card>
-            ))}
+            );
+            })}
           </div>
 
-          {(!Array.isArray(jobListings) || jobListings.length === 0) && (
+          {(!Array.isArray(sortedJobListings) || sortedJobListings.length === 0) && (
             <div className="text-center py-12">
               <AlertCircle className="w-12 h-12 text-slate-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-slate-900 mb-2">No Job Listings Found</h3>
