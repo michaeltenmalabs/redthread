@@ -634,6 +634,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/ranking/history', async (req, res) => {
+    try {
+      const historyData = resumeRankingService.getRankingHistory();
+      res.json(historyData);
+    } catch (error: any) {
+      console.error('Error fetching ranking history:', error);
+      res.status(500).json({ error: error.message || 'Failed to fetch ranking history' });
+    }
+  });
+
+  app.get('/api/ranking/progress', async (req, res) => {
+    try {
+      const progress = resumeRankingService.getRankingHistory().currentProgress;
+      res.json(progress);
+    } catch (error: any) {
+      console.error('Error fetching ranking progress:', error);
+      res.status(500).json({ error: error.message || 'Failed to fetch ranking progress' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

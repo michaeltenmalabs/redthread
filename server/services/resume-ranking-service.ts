@@ -1,6 +1,7 @@
 import { s3Service } from './s3-service';
 import { parseResumeFile } from './resume-parser';
 import { analyzeResume } from './openai';
+import { rankingHistoryService, type RankingHistoryEntry } from './ranking-history-service';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -59,10 +60,22 @@ class ResumeRankingService {
       const allFiles = await s3Service.listResumeFiles('', 1000);
       console.log(`Found ${allFiles.length} total resumes in S3`);
       
-      // Take random sample
-      const shuffled = allFiles.sort(() => 0.5 - Math.random());
-      const sample = shuffled.slice(0, sampleSize);
-      console.log(`Processing sample of ${sample.length} resumes`);
+      // Filter out already ranked resumes
+      const unrankedFiles = rankingHistoryService.filterUnrankedResumes(allFiles);
+      console.log(`${unrankedFiles.length} unranked resumes available`);
+      
+      if (unrankedFiles.length === 0) {
+        throw new Error('No unranked resumes available. All resumes in the corpus have been analyzed.');
+      }
+      
+      // Take random sample from unranked resumes
+      const shuffled = unrankedFiles.sort(() => 0.5 - Math.random());
+      const sample = shuffled.slice(0, Math.min(sampleSize, unrankedFiles.length));
+      console.log(`Processing sample of ${sample.length} unranked resumes`);
+      
+      // Initialize progress tracking
+      const batchId = `batch_${Date.now()}`;
+      rankingHistoryService.startProgressTracking(sample.length, batchId);
 
       const rankedResumes: RankedResume[] = [];
 
@@ -70,6 +83,16 @@ class ResumeRankingService {
       for (let i = 0; i < sample.length; i++) {
         const file = sample[i];
         console.log(`Processing resume ${i + 1}/${sample.length}: ${file.key}`);
+        
+        // Update progress
+        rankingHistoryService.updateProgress({
+          currentResume: i + 1,
+          totalResumes: sample.length,
+          currentFile: path.basename(file.key),
+          stage: 'downloading',
+          message: `Downloading resume ${i + 1}/${sample.length}: ${path.basename(file.key)}`,
+          elapsedTimeMs: Date.now() - startTime
+        });
         
         try {
           // Download and parse resume
@@ -84,8 +107,22 @@ class ResumeRankingService {
           
           fs.writeFileSync(tempPath, buffer);
           
+          // Update progress - parsing
+          rankingHistoryService.updateProgress({
+            stage: 'parsing',
+            message: `Parsing resume ${i + 1}/${sample.length}: ${path.basename(file.key)}`,
+            elapsedTimeMs: Date.now() - startTime
+          });
+          
           // Parse resume content
           const parsed = await parseResumeFile(tempPath, file.key);
+          
+          // Update progress - analyzing
+          rankingHistoryService.updateProgress({
+            stage: 'analyzing',
+            message: `Analyzing resume ${i + 1}/${sample.length}: ${path.basename(file.key)}`,
+            elapsedTimeMs: Date.now() - startTime
+          });
           
           // Analyze resume using existing logic
           const analysis = await analyzeResume(parsed.text);
@@ -135,7 +172,7 @@ class ResumeRankingService {
       const bottomPerformers = rankedResumes.slice(-3);
 
       const batch: RankingBatch = {
-        id: `batch_${Date.now()}`,
+        id: batchId,
         totalProcessed: rankedResumes.length,
         avgScore: Math.round(avgScore * 10) / 10,
         topPerformers,
@@ -144,8 +181,29 @@ class ResumeRankingService {
         processingTimeMs: Date.now() - startTime
       };
 
+      // Update final progress
+      rankingHistoryService.updateProgress({
+        stage: 'completed',
+        message: `Completed analysis of ${rankedResumes.length} resumes. Average score: ${batch.avgScore}`,
+        elapsedTimeMs: batch.processingTimeMs
+      });
+
       // Cache results
       this.rankingCache.set(batch.id, rankedResumes);
+      
+      // Add to history
+      const historyEntry: RankingHistoryEntry = {
+        batchId: batch.id,
+        resumeKeys: sample.map(f => f.key),
+        startTime: new Date(startTime),
+        completionTime: batch.completedAt,
+        sampleSize: sample.length,
+        avgScore: batch.avgScore,
+        topScore: topPerformers[0]?.overallScore || 0,
+        processingTimeMs: batch.processingTimeMs
+      };
+      
+      rankingHistoryService.addRankingEntry(historyEntry);
       
       console.log(`Ranking completed in ${batch.processingTimeMs}ms`);
       console.log(`Average score: ${batch.avgScore}`);
@@ -171,6 +229,17 @@ class ResumeRankingService {
    */
   getAllBatches(): string[] {
     return Array.from(this.rankingCache.keys());
+  }
+
+  /**
+   * Get ranking history and statistics
+   */
+  getRankingHistory() {
+    return {
+      history: rankingHistoryService.getRankingHistory(),
+      stats: rankingHistoryService.getRankingStats(),
+      currentProgress: rankingHistoryService.getCurrentProgress()
+    };
   }
 
   private calculateKeywordDensity(text: string): number {
