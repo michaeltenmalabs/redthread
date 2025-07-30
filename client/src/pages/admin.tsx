@@ -22,8 +22,6 @@ import {
   Eye,
   Download
 } from 'lucide-react';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
 
 interface PipelineProgress {
   trainingId: number;
@@ -173,10 +171,7 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      
-      <main className="container mx-auto px-4 py-8">
+    <div className="space-y-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">ML Pipeline Administration</h1>
           <p className="text-gray-600">Manage resume template generation using machine learning</p>
@@ -421,9 +416,6 @@ export default function AdminPage() {
             </CardContent>
           </Card>
         </div>
-      </main>
-
-      <Footer />
     </div>
   );
 }
