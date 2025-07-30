@@ -74,6 +74,166 @@ export type AnalysisItem = z.infer<typeof analysisItemSchema>;
 export type ImprovementItem = z.infer<typeof improvementItemSchema>;
 export type ResumeAnalysisResult = z.infer<typeof resumeAnalysisSchema>;
 
+// Resume Template Generation Pipeline Tables
+export const resumeTemplateTraining = pgTable("resume_template_training", {
+  id: serial("id").primaryKey(),
+  status: text("status").notNull().default("pending"), // pending, processing, completed, failed
+  totalResumes: integer("total_resumes").default(0),
+  processedResumes: integer("processed_resumes").default(0),
+  clustersFound: integer("clusters_found").default(0),
+  templatesGenerated: integer("templates_generated").default(0),
+  errorLog: text("error_log"),
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const resumeLayoutClusters = pgTable("resume_layout_clusters", {
+  id: serial("id").primaryKey(),
+  trainingId: integer("training_id").references(() => resumeTemplateTraining.id),
+  clusterIndex: integer("cluster_index").notNull(),
+  layoutSignature: text("layout_signature").notNull(), // perceptual hash or feature vector
+  representativeResumeKey: text("representative_resume_key"), // S3 key of representative resume
+  resumeCount: integer("resume_count").default(0),
+  visualPreviewUrl: text("visual_preview_url"), // Generated preview image
+  layoutFeatures: json("layout_features").$type<LayoutFeatures>(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const resumeTemplates = pgTable("resume_templates", {
+  id: serial("id").primaryKey(),
+  clusterId: integer("cluster_id").references(() => resumeLayoutClusters.id),
+  name: text("name").notNull(),
+  description: text("description"),
+  category: text("category").default("professional"), // modern, creative, traditional, etc.
+  htmlTemplate: text("html_template"), // HTML/CSS template
+  docxTemplate: text("docx_template"), // Base64 encoded DOCX template
+  latexTemplate: text("latex_template"), // LaTeX template
+  mergeFields: json("merge_fields").$type<MergeFieldMapping>(),
+  visualPreviewUrl: text("visual_preview_url"),
+  isActive: boolean("is_active").default(true),
+  usageCount: integer("usage_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const resumeTemplateCustomizations = pgTable("resume_template_customizations", {
+  id: serial("id").primaryKey(),
+  templateId: integer("template_id").references(() => resumeTemplates.id),
+  userId: integer("user_id").references(() => users.id),
+  customizations: json("customizations").$type<TemplateCustomizations>(),
+  generatedResumeUrl: text("generated_resume_url"), // S3 URL of generated resume
+  format: text("format").notNull(), // pdf, docx, html
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Schema types for ML pipeline
+export const layoutFeaturesSchema = z.object({
+  headerType: z.string(),
+  sectionCount: z.number(),
+  columnLayout: z.enum(["single", "two-column", "three-column"]),
+  fontStyles: z.array(z.string()),
+  colorScheme: z.string(),
+  hasPhoto: z.boolean(),
+  hasIcons: z.boolean(),
+  hasGraphics: z.boolean(),
+  spaceDistribution: z.object({
+    header: z.number(),
+    experience: z.number(),
+    education: z.number(),
+    skills: z.number(),
+    other: z.number(),
+  }),
+});
+
+export const mergeFieldMappingSchema = z.object({
+  personalInfo: z.object({
+    fullName: z.string(),
+    title: z.string(),
+    email: z.string(),
+    phone: z.string(),
+    location: z.string(),
+    linkedin: z.string().optional(),
+    website: z.string().optional(),
+    photo: z.string().optional(),
+  }),
+  sections: z.object({
+    summary: z.string().optional(),
+    experience: z.array(z.object({
+      company: z.string(),
+      position: z.string(),
+      startDate: z.string(),
+      endDate: z.string(),
+      description: z.string(),
+      achievements: z.array(z.string()).optional(),
+    })),
+    education: z.array(z.object({
+      institution: z.string(),
+      degree: z.string(),
+      graduationDate: z.string(),
+      gpa: z.string().optional(),
+    })),
+    skills: z.array(z.object({
+      category: z.string(),
+      skills: z.array(z.string()),
+    })),
+    certifications: z.array(z.object({
+      name: z.string(),
+      issuer: z.string(),
+      date: z.string(),
+    })).optional(),
+    projects: z.array(z.object({
+      name: z.string(),
+      description: z.string(),
+      technologies: z.array(z.string()),
+      url: z.string().optional(),
+    })).optional(),
+  }),
+});
+
+export const templateCustomizationsSchema = z.object({
+  fontFamily: z.string().default("Inter"),
+  fontSize: z.number().min(10).max(16).default(11),
+  primaryColor: z.string().default("#2563eb"),
+  accentColor: z.string().default("#64748b"),
+  sectionOrder: z.array(z.string()).default(["summary", "experience", "education", "skills"]),
+  showIcons: z.boolean().default(true),
+  spacing: z.enum(["compact", "normal", "spacious"]).default("normal"),
+  theme: z.enum(["minimal", "modern", "classic", "creative"]).default("modern"),
+});
+
+// Insert schemas
+export const insertResumeTemplateTrainingSchema = createInsertSchema(resumeTemplateTraining).omit({
+  id: true,
+  startedAt: true,
+});
+
+export const insertResumeLayoutClusterSchema = createInsertSchema(resumeLayoutClusters).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertResumeTemplateSchema = createInsertSchema(resumeTemplates).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertResumeTemplateCustomizationSchema = createInsertSchema(resumeTemplateCustomizations).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Export types
+export type ResumeTemplateTraining = typeof resumeTemplateTraining.$inferSelect;
+export type ResumeLayoutCluster = typeof resumeLayoutClusters.$inferSelect;
+export type ResumeTemplate = typeof resumeTemplates.$inferSelect;
+export type ResumeTemplateCustomization = typeof resumeTemplateCustomizations.$inferSelect;
+export type LayoutFeatures = z.infer<typeof layoutFeaturesSchema>;
+export type MergeFieldMapping = z.infer<typeof mergeFieldMappingSchema>;
+export type TemplateCustomizations = z.infer<typeof templateCustomizationsSchema>;
+export type InsertResumeTemplateTraining = z.infer<typeof insertResumeTemplateTrainingSchema>;
+export type InsertResumeLayoutCluster = z.infer<typeof insertResumeLayoutClusterSchema>;
+export type InsertResumeTemplate = z.infer<typeof insertResumeTemplateSchema>;
+export type InsertResumeTemplateCustomization = z.infer<typeof insertResumeTemplateCustomizationSchema>;
+
 // Job Analysis Schema
 export const jobAnalysisItemSchema = z.object({
   title: z.string(),
