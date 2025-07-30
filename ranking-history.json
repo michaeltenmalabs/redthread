@@ -1,0 +1,23 @@
+[
+  {
+    "batchId": "batch_1753892808454",
+    "resumeKeys": [
+      "resumes/1720707712071-EnochOpeyemiAfolayanResume__20250721T221017.pdf",
+      "resumes/1717107251231-B.FARRELLCV2024.PDF__20250721T212236.pdf",
+      "resumes/1715368779701-ClarissaZhangResume0510__20250721T221047.pdf",
+      "resumes/1-Isaac-Negrette-Resume-2024__20250721T231303.pdf",
+      "resumes/1717631909066-JasonBuchamer2024CV1__20250721T213016.pdf",
+      "resumes/1717917950644-EfranRoyettResume__20250721T223141.pdf",
+      "resumes/1720697017756-SL2024__20250721T225221.pdf",
+      "resumes/1720649792494-ResumeLauriceLindsay20222__20250721T185156.pdf",
+      "resumes/1718060348701-MARIAHLARA__20250722T003656.pdf",
+      "resumes/1720650820394-ShanazBaksh__20250721T220958.pdf"
+    ],
+    "startTime": "2025-07-30T16:26:47.903Z",
+    "completionTime": "2025-07-30T16:28:31.753Z",
+    "sampleSize": 10,
+    "avgScore": 71.9,
+    "topScore": 75,
+    "processingTimeMs": 103850
+  }
+]

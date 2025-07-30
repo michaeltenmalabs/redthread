@@ -7,6 +7,14 @@ import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertCircle, TrendingUp, TrendingDown, Clock, FileText, Star, Terminal, History, Download, Play } from 'lucide-react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { toast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 
@@ -460,8 +468,12 @@ function RankingResults({ batch }: { batch: RankingBatch }) {
           </Card>
         </div>
 
-        <Tabs defaultValue="top" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+        <Tabs defaultValue="table" className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="table" className="flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              Resume Table
+            </TabsTrigger>
             <TabsTrigger value="top" className="flex items-center gap-2">
               <TrendingUp className="h-4 w-4" />
               Top Performers
@@ -471,6 +483,11 @@ function RankingResults({ batch }: { batch: RankingBatch }) {
               Bottom Performers
             </TabsTrigger>
           </TabsList>
+          
+          <TabsContent value="table" className="space-y-4">
+            <h3 className="text-lg font-semibold">Complete Resume Rankings</h3>
+            <ResumeTable batchId={batch.id} />
+          </TabsContent>
           
           <TabsContent value="top" className="space-y-4">
             <h3 className="text-lg font-semibold">Top Performing Resumes</h3>
@@ -488,6 +505,116 @@ function RankingResults({ batch }: { batch: RankingBatch }) {
         </Tabs>
       </CardContent>
     </Card>
+  );
+}
+
+function ResumeTable({ batchId }: { batchId: string }) {
+  const { data: allResumes, isLoading } = useQuery({
+    queryKey: ['/api/ranking/batch', batchId],
+    enabled: !!batchId,
+  });
+
+  if (isLoading) {
+    return <div className="text-center py-4">Loading resume data...</div>;
+  }
+
+  if (!allResumes || allResumes.length === 0) {
+    return <div className="text-center py-4">No resume data available.</div>;
+  }
+
+  // Extract name and specialization from resume text
+  const extractResumeInfo = (resume: RankedResume) => {
+    const text = resume.extractedText.toLowerCase();
+    const filename = resume.filename;
+    
+    // Try to extract name from filename first
+    let name = filename
+      .replace(/\.(pdf|docx|doc)$/i, '')
+      .replace(/[_-]/g, ' ')
+      .replace(/\d+/g, '')
+      .replace(/resume|cv/gi, '')
+      .trim();
+    
+    // Clean up name
+    name = name.split(' ')
+      .filter(word => word.length > 1)
+      .slice(0, 3) // Take first 3 words as name
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ') || 'Unknown';
+
+    // Extract specialization from text content
+    let specialization = 'General';
+    
+    const specializations = [
+      { keywords: ['software engineer', 'developer', 'programmer', 'coding', 'javascript', 'python', 'react', 'node'], title: 'Software Engineer' },
+      { keywords: ['data scientist', 'data analyst', 'machine learning', 'analytics', 'python', 'sql', 'tableau'], title: 'Data Scientist' },
+      { keywords: ['designer', 'ui/ux', 'graphic design', 'figma', 'adobe', 'photoshop', 'sketch'], title: 'Designer' },
+      { keywords: ['marketing', 'digital marketing', 'seo', 'content marketing', 'social media'], title: 'Marketing Specialist' },
+      { keywords: ['project manager', 'program manager', 'scrum', 'agile', 'project management'], title: 'Project Manager' },
+      { keywords: ['sales', 'account manager', 'business development', 'sales representative'], title: 'Sales Professional' },
+      { keywords: ['finance', 'financial analyst', 'accounting', 'cpa', 'financial planning'], title: 'Finance Professional' },
+      { keywords: ['nurse', 'nursing', 'healthcare', 'medical', 'patient care'], title: 'Healthcare Professional' },
+      { keywords: ['teacher', 'educator', 'education', 'curriculum', 'instruction'], title: 'Education Professional' },
+      { keywords: ['consultant', 'consulting', 'advisor', 'strategy'], title: 'Consultant' },
+      { keywords: ['operations', 'operations manager', 'logistics', 'supply chain'], title: 'Operations Professional' },
+      { keywords: ['hr', 'human resources', 'recruiting', 'talent acquisition'], title: 'HR Professional' }
+    ];
+
+    for (const spec of specializations) {
+      if (spec.keywords.some(keyword => text.includes(keyword))) {
+        specialization = spec.title;
+        break;
+      }
+    }
+
+    return { name, specialization };
+  };
+
+  const resumesWithInfo = allResumes.map((resume: RankedResume) => ({
+    ...resume,
+    ...extractResumeInfo(resume)
+  }));
+
+  return (
+    <div className="border rounded-lg">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-12">Rank</TableHead>
+            <TableHead>Resume File</TableHead>
+            <TableHead>Full Name</TableHead>
+            <TableHead>Specialization</TableHead>
+            <TableHead className="text-center">Overall Score</TableHead>
+            <TableHead className="text-center">ATS Score</TableHead>
+            <TableHead className="text-center">Match Score</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {resumesWithInfo.map((resume: any) => (
+            <TableRow key={resume.id}>
+              <TableCell className="font-medium">#{resume.ranking}</TableCell>
+              <TableCell className="max-w-xs truncate" title={resume.filename}>
+                {resume.filename.length > 30 ? `${resume.filename.substring(0, 30)}...` : resume.filename}
+              </TableCell>
+              <TableCell className="font-medium">{resume.name}</TableCell>
+              <TableCell>
+                <Badge variant="outline">{resume.specialization}</Badge>
+              </TableCell>
+              <TableCell className="text-center">
+                <span className={`font-semibold ${
+                  resume.overallScore >= 80 ? 'text-green-600' : 
+                  resume.overallScore >= 60 ? 'text-yellow-600' : 'text-red-600'
+                }`}>
+                  {resume.overallScore}
+                </span>
+              </TableCell>
+              <TableCell className="text-center">{resume.atsScore}</TableCell>
+              <TableCell className="text-center">{resume.matchScore}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }
 
