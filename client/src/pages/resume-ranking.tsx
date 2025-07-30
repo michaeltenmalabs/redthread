@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { AlertCircle, TrendingUp, TrendingDown, Clock, FileText, Star, Terminal, History, Download, Play } from 'lucide-react';
+import { AlertCircle, TrendingUp, TrendingDown, Clock, FileText, Star, Terminal, History, Download, Play, Trash2 } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -195,6 +195,28 @@ export default function ResumeRanking() {
 
   const startRanking = (sampleSize: number) => {
     rankMutation.mutate(sampleSize);
+  };
+
+  const clearMutation = useMutation({
+    mutationFn: () => apiRequest('DELETE', '/api/ranking/history'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/ranking/history'] });
+      toast({
+        title: "History Cleared",
+        description: "All ranking data has been cleared successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Clear Failed",
+        description: error.message || "Failed to clear ranking data",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const clearHistory = () => {
+    clearMutation.mutate();
   };
 
   return (
