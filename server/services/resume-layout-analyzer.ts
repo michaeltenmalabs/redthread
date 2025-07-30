@@ -114,8 +114,19 @@ export class ResumeLayoutAnalyzer {
    */
   async generateVisualHash(imageBuffer: Buffer): Promise<string> {
     try {
+      // Create a temporary file for imageHash since it expects a file path
+      const tempPath = path.join(this.tempDir, `temp_${Date.now()}.png`);
+      await fs.writeFile(tempPath, imageBuffer);
+      
       return new Promise((resolve, reject) => {
-        imageHash.imageHash(imageBuffer, 16, true, (error, data) => {
+        imageHash.imageHash(tempPath, 16, true, async (error, data) => {
+          try {
+            // Clean up temp file
+            await fs.unlink(tempPath);
+          } catch (cleanupError) {
+            console.warn('Failed to cleanup temp file:', cleanupError);
+          }
+          
           if (error) {
             reject(error);
           } else {

@@ -170,7 +170,7 @@ export default function AdminPage() {
         setActivePipeline(null);
       }
 
-      setProgressLogs(newLogs.slice(-50)); // Keep last 50 log entries
+      setProgressLogs(newLogs.slice(-100)); // Keep last 100 log entries
     }
   }, [pipelineProgress, showProgressView]);
 
@@ -232,7 +232,11 @@ export default function AdminPage() {
               </div>
             </CardHeader>
             <CardContent className="p-4">
-              <div className="font-mono text-xs bg-black rounded border border-gray-700 p-4 h-64 overflow-y-auto">
+              <div 
+                className="font-mono text-xs bg-black rounded border border-gray-700 p-4 h-64 overflow-y-auto"
+                style={{ scrollBehavior: 'smooth' }}
+                ref={(el) => el && (el.scrollTop = el.scrollHeight)}
+              >
                 <div className="text-green-500 mb-2">RedThread ML Pipeline v1.0.0</div>
                 <div className="text-gray-400 mb-4">{'>'} Starting resume template generation pipeline...</div>
                 {progressLogs.map((log, index) => (
