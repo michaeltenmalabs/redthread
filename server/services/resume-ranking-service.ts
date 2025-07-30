@@ -99,9 +99,9 @@ class ResumeRankingService {
             atsScore: analysis.atsScore,
             matchScore: analysis.matchScore,
             ranking: 0, // Will be set after sorting
-            strengths: analysis.strengths,
-            weaknesses: analysis.weaknesses,
-            improvements: analysis.improvements,
+            strengths: Array.isArray(analysis.strengths) ? analysis.strengths.map(s => typeof s === 'string' ? s : s.title || s.description) : [],
+            weaknesses: Array.isArray(analysis.weaknesses) ? analysis.weaknesses.map(w => typeof w === 'string' ? w : w.title || w.description) : [],
+            improvements: Array.isArray(analysis.improvements) ? analysis.improvements.map(i => typeof i === 'string' ? i : i.title || i.description) : [],
             analysisDate: new Date(),
             fileSize: file.size,
             extractedText: parsed.text.substring(0, 1000), // First 1000 chars for preview
