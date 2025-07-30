@@ -19,5 +19,26 @@
     "avgScore": 71.9,
     "topScore": 75,
     "processingTimeMs": 103850
+  },
+  {
+    "batchId": "batch_1753893105747",
+    "resumeKeys": [
+      "resumes/1721095133246-FranciscoJavierRosSnchez__20250722T000356.pdf",
+      "resumes/1719369757180-ResumePreranaSaluja2024J__20250721T211440.pdf",
+      "resumes/1720703340534-MegenLortye2024.PDF__20250721T205011.pdf",
+      "resumes/1720670255684-AndreaJohnson__20250721T223542.pdf",
+      "resumes/1720687125289-RUTH.CV__20250721T215712.pdf",
+      "resumes/1720704897661-CV__20250721T212925.pdf",
+      "resumes/1715588271956-2024CommunicationsResumeOziomaNwabuikwu__20250721T185502.pdf",
+      "resumes/1720677322503-CopyofResume__20250721T213441.pdf",
+      "resumes/1717190317413-ErfanNaseriresumeupdate2024__20250721T222548.pdf",
+      "resumes/1720653969187-RoseAnkrah__20250721T210235.pdf"
+    ],
+    "startTime": "2025-07-30T16:31:45.223Z",
+    "completionTime": "2025-07-30T16:33:19.027Z",
+    "sampleSize": 10,
+    "avgScore": 72.6,
+    "topScore": 78,
+    "processingTimeMs": 93804
   }
 ]

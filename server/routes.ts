@@ -621,12 +621,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/ranking/batch/:batchId', async (req, res) => {
     try {
       const { batchId } = req.params;
+      console.log('Fetching batch data for ID:', batchId);
       
       const results = resumeRankingService.getRankingBatch(batchId);
       if (!results) {
+        console.log('No results found for batch:', batchId);
         return res.status(404).json({ error: 'Batch not found' });
       }
       
+      console.log('Found results for batch:', batchId, 'Count:', results.length);
       res.json(results);
     } catch (error: any) {
       console.error('Error fetching ranking batch:', error);

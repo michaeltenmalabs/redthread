@@ -423,6 +423,13 @@ export default function ResumeRanking() {
             <RankingResults batch={selectedBatch} />
           </TabsContent>
         )}
+        
+        {/* Show current batch results for debugging */}
+        {selectedBatch && (
+          <div className="text-xs text-muted-foreground mt-2">
+            Current batch ID: {selectedBatch.id}
+          </div>
+        )}
       </Tabs>
     </div>
   );
@@ -509,8 +516,8 @@ function RankingResults({ batch }: { batch: RankingBatch }) {
 }
 
 function ResumeTable({ batchId }: { batchId: string }) {
-  const { data: allResumes, isLoading } = useQuery({
-    queryKey: ['/api/ranking/batch', batchId],
+  const { data: allResumes, isLoading, error } = useQuery({
+    queryKey: [`/api/ranking/batch/${batchId}`],
     enabled: !!batchId,
   });
 
@@ -518,14 +525,32 @@ function ResumeTable({ batchId }: { batchId: string }) {
     return <div className="text-center py-4">Loading resume data...</div>;
   }
 
+  if (error) {
+    return (
+      <div className="text-center py-4 text-red-600">
+        <p>Error loading batch data: {error.message}</p>
+        <p className="text-sm text-muted-foreground mt-2">Batch ID: {batchId}</p>
+      </div>
+    );
+  }
+
+  console.log('Resume data received:', allResumes);
+
   if (!allResumes || allResumes.length === 0) {
-    return <div className="text-center py-4">No resume data available.</div>;
+    return (
+      <div className="text-center py-4">
+        <p>No resume data available for batch: {batchId}</p>
+        <p className="text-sm text-muted-foreground mt-2">
+          The ranking analysis may still be in progress, or the batch data could not be loaded.
+        </p>
+      </div>
+    );
   }
 
   // Extract name and specialization from resume text
-  const extractResumeInfo = (resume: RankedResume) => {
-    const text = resume.extractedText.toLowerCase();
-    const filename = resume.filename;
+  const extractResumeInfo = (resume: any) => {
+    const text = resume.extractedText ? resume.extractedText.toLowerCase() : '';
+    const filename = resume.fileName || resume.filename || 'unknown';
     
     // Try to extract name from filename first
     let name = filename
@@ -537,7 +562,7 @@ function ResumeTable({ batchId }: { batchId: string }) {
     
     // Clean up name
     name = name.split(' ')
-      .filter(word => word.length > 1)
+      .filter(word => word && word.length > 1)
       .slice(0, 3) // Take first 3 words as name
       .map(word => word.charAt(0).toUpperCase() + word.slice(1))
       .join(' ') || 'Unknown';
@@ -570,7 +595,7 @@ function ResumeTable({ batchId }: { batchId: string }) {
     return { name, specialization };
   };
 
-  const resumesWithInfo = allResumes.map((resume: RankedResume) => ({
+  const resumesWithInfo = allResumes.map((resume: any) => ({
     ...resume,
     ...extractResumeInfo(resume)
   }));
@@ -593,8 +618,8 @@ function ResumeTable({ batchId }: { batchId: string }) {
           {resumesWithInfo.map((resume: any) => (
             <TableRow key={resume.id}>
               <TableCell className="font-medium">#{resume.ranking}</TableCell>
-              <TableCell className="max-w-xs truncate" title={resume.filename}>
-                {resume.filename.length > 30 ? `${resume.filename.substring(0, 30)}...` : resume.filename}
+              <TableCell className="max-w-xs truncate" title={resume.fileName || resume.filename}>
+                {(resume.fileName || resume.filename).length > 30 ? `${(resume.fileName || resume.filename).substring(0, 30)}...` : (resume.fileName || resume.filename)}
               </TableCell>
               <TableCell className="font-medium">{resume.name}</TableCell>
               <TableCell>
