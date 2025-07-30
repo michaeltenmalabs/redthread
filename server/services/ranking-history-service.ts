@@ -196,6 +196,20 @@ class RankingHistoryService {
       elapsedTimeMs: 0
     };
   }
+
+  /**
+   * Clear all ranking history
+   */
+  clearHistory(): void {
+    try {
+      this.saveHistory([]);
+      this.currentProgress = null;
+      console.log('Ranking history cleared successfully');
+    } catch (error) {
+      console.error('Failed to clear ranking history:', error);
+      throw error;
+    }
+  }
 }
 
 export const rankingHistoryService = RankingHistoryService.getInstance();

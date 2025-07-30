@@ -281,7 +281,7 @@ export default function ResumeRanking() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex gap-4">
+              <div className="flex gap-4 flex-wrap">
                 <Button 
                   onClick={() => startRanking(10)}
                   disabled={rankMutation.isPending}
@@ -309,6 +309,25 @@ export default function ResumeRanking() {
                   Rank 50 Resumes
                 </Button>
               </div>
+              
+              {/* Clear History Button */}
+              {historyData?.history && historyData.history.length > 0 && (
+                <div className="pt-4 border-t">
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Clear all ranking data to start fresh
+                  </p>
+                  <Button 
+                    onClick={clearHistory}
+                    disabled={clearMutation.isPending}
+                    variant="destructive"
+                    size="sm"
+                    className="flex items-center gap-2"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    {clearMutation.isPending ? 'Clearing...' : 'Clear All History'}
+                  </Button>
+                </div>
+              )}
               
               {progress && (
                 <div className="space-y-3">

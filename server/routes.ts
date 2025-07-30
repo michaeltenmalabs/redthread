@@ -647,6 +647,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete('/api/ranking/history', async (req, res) => {
+    try {
+      // Clear both history and cache
+      const { rankingHistoryService } = await import('./services/ranking-history-service');
+      rankingHistoryService.clearHistory();
+      resumeRankingService.clearCache();
+      
+      res.json({ message: 'Ranking history and cache cleared successfully' });
+    } catch (error: any) {
+      console.error('Error clearing ranking data:', error);
+      res.status(500).json({ error: error.message || 'Failed to clear ranking data' });
+    }
+  });
+
   app.get('/api/ranking/progress', async (req, res) => {
     try {
       const progress = resumeRankingService.getRankingHistory().currentProgress;

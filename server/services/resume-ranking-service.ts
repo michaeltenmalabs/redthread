@@ -310,6 +310,14 @@ class ResumeRankingService {
     
     return Math.min(100, score);
   }
+
+  /**
+   * Clear all ranking cache data
+   */
+  clearCache(): void {
+    this.rankingCache.clear();
+    console.log('Resume ranking cache cleared successfully');
+  }
 }
 
 export const resumeRankingService = ResumeRankingService.getInstance();
