@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { FileText, Briefcase, ScrollText, Smartphone, Edit, Phone, Search, Menu, Settings } from "lucide-react";
+import { FileText, Briefcase, ScrollText, Smartphone, Edit, Phone, Search, Menu, Settings, Wand2 } from "lucide-react";
 
 export function Header() {
   const [location] = useLocation();
@@ -10,6 +10,7 @@ export function Header() {
 
   const navItems = [
     { href: "/resume-analysis", label: "Resume Analysis", icon: FileText },
+    { href: "/resume-builder", label: "Resume Builder", icon: Wand2 },
     { href: "/job-analysis", label: "Job Analysis", icon: Briefcase },
     { href: "/job-listings", label: "Job Listings", icon: Search },
     { href: "/contract-analysis", label: "Contract Analysis", icon: ScrollText },

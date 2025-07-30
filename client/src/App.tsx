@@ -10,6 +10,7 @@ import JobListings from "@/pages/job-listings";
 import ContractAnalysis from "@/pages/contract-analysis";
 import ContractPDFEditor from "@/pages/contract-pdf-editor";
 import AdminPage from "@/pages/admin";
+import ResumeBuilder from "@/pages/resume-builder";
 import MobilePreview from "@/pages/mobile-preview";
 import MobilePreview2 from "@/pages/mobile-preview-2";
 import NotFound from "@/pages/not-found";
@@ -29,6 +30,7 @@ function Router() {
             <Route path="/contract-analysis" component={ContractAnalysis} />
             <Route path="/contract-pdf-editor" component={ContractPDFEditor} />
             <Route path="/admin" component={AdminPage} />
+            <Route path="/resume-builder" component={ResumeBuilder} />
             <Route component={NotFound} />
           </Switch>
         </Layout>

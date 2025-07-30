@@ -8,6 +8,7 @@ import { analyzeContract } from "./services/contract-analysis";
 import { parseResumeFile } from "./services/resume-parser";
 import { mlPipelineOrchestrator } from "./services/ml-pipeline-orchestrator";
 import { s3Service } from "./services/s3-service";
+import { analyzeResumeWithCorpus, getSmartSuggestions, generateResumeDocument } from "./services/resume-builder-service";
 import { insertResumeAnalysisSchema } from "@shared/schema";
 import multer from "multer";
 import * as fs from "fs";
@@ -555,6 +556,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error fetching templates:", error);
       res.status(500).json({ error: error.message || "Failed to fetch templates" });
+    }
+  });
+
+  // Resume Builder API Routes
+  app.post('/api/resume-builder/analyze', async (req, res) => {
+    try {
+      const { resumeData, jobDescription } = req.body;
+      
+      // Analyze resume using OpenAI and corpus data
+      const analysis = await analyzeResumeWithCorpus(resumeData, jobDescription);
+      
+      res.json(analysis);
+    } catch (error: any) {
+      console.error('Error analyzing resume:', error);
+      res.status(500).json({ error: error.message || 'Failed to analyze resume' });
+    }
+  });
+
+  app.post('/api/resume-builder/suggestions', async (req, res) => {
+    try {
+      const { resumeData, jobDescription, context } = req.body;
+      
+      // Get smart suggestions using OpenAI and resume corpus
+      const suggestions = await getSmartSuggestions(resumeData, jobDescription, context);
+      
+      res.json(suggestions);
+    } catch (error: any) {
+      console.error('Error getting suggestions:', error);
+      res.status(500).json({ error: error.message || 'Failed to get suggestions' });
+    }
+  });
+
+  app.post('/api/resume-builder/generate', async (req, res) => {
+    try {
+      const { resumeData, template, format } = req.body;
+      
+      // Generate resume in requested format
+      const result = await generateResumeDocument(resumeData, template, format);
+      
+      res.json(result);
+    } catch (error: any) {
+      console.error('Error generating resume:', error);
+      res.status(500).json({ error: error.message || 'Failed to generate resume' });
     }
   });
 

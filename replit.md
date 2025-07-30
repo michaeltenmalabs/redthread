@@ -2,11 +2,12 @@
 
 ## Overview
 
-RedThread is a professional full-stack career analysis platform built with React, Express.js, and TypeScript. The application provides comprehensive AI-powered insights across three critical career areas:
+RedThread is a professional full-stack career analysis platform built with React, Express.js, and TypeScript. The application provides comprehensive AI-powered insights across four critical career areas:
 
 1. **Resume Analysis**: Upload resumes (PDF, DOCX, TXT) for AI-powered analysis including ATS compatibility scores, strengths, weaknesses, and improvement suggestions
-2. **Job Posting Analysis**: Analyze job postings to uncover hidden concerns, missing information, compensation insights, and smart interview questions
-3. **Contract Analysis**: Analyze employment contracts and offer letters to identify concerning clauses, jurisdictional implications, and get plain-language explanations
+2. **AI Resume Builder**: Build optimized resumes using intelligent suggestions from 8,500+ professional resume corpus with real-time analysis and optimization
+3. **Job Posting Analysis**: Analyze job postings to uncover hidden concerns, missing information, compensation insights, and smart interview questions
+4. **Contract Analysis**: Analyze employment contracts and offer letters to identify concerning clauses, jurisdictional implications, and get plain-language explanations
 
 ## System Architecture
 
@@ -145,6 +146,7 @@ RedThread is a professional full-stack career analysis platform built with React
 - July 14, 2025: **Server-Side PDF Annotation** - Replaced overlay-based annotation system with server-side PDF modification using PDF-lib to directly embed highlights and annotations into PDF files
 - July 15, 2025: **Direct PDF Text Highlighting** - Enhanced PDF annotation to use PDF.js text extraction for precise text matching and highlighting of concerning clauses with yellow highlights
 - July 26, 2025: **Job Listings & Resume Matching** - Added comprehensive job listings page with AI-powered resume matching functionality and resume selection dropdown
+- July 30, 2025: **AI Resume Builder** - Comprehensive resume builder with smart suggestions, real-time analysis, and corpus-based optimization using insights from 8,500+ resumes
 
 ## User Preferences
 
