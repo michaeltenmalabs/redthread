@@ -20,7 +20,10 @@ import {
   AlertCircle, 
   Clock,
   Eye,
-  Download
+  Download,
+  Terminal,
+  X,
+  Minimize
 } from 'lucide-react';
 
 interface PipelineProgress {
@@ -66,6 +69,8 @@ interface Template {
 export default function AdminPage() {
   const [maxResumes, setMaxResumes] = useState(1000);
   const [activePipeline, setActivePipeline] = useState<number | null>(null);
+  const [showProgressView, setShowProgressView] = useState(false);
+  const [progressLogs, setProgressLogs] = useState<string[]>([]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -106,10 +111,12 @@ export default function AdminPage() {
     },
     onSuccess: (data: any) => {
       setActivePipeline(data.trainingId);
-      toast({
-        title: "Pipeline Started",
-        description: `Started processing ${maxResumes} resumes for template generation`,
-      });
+      setShowProgressView(true);
+      setProgressLogs([
+        `[${new Date().toLocaleTimeString()}] Pipeline started with ID: ${data.trainingId}`,
+        `[${new Date().toLocaleTimeString()}] Processing up to ${maxResumes} resumes`,
+        `[${new Date().toLocaleTimeString()}] Initializing ML pipeline...`
+      ]);
       queryClient.invalidateQueries({ queryKey: ['/api/ml-pipeline/sessions'] });
     },
     onError: (error) => {
@@ -133,24 +140,39 @@ export default function AdminPage() {
     }
   }, [trainingSessions, activePipeline]);
 
-  // Handle pipeline completion
+  // Update progress logs and handle completion
   useEffect(() => {
-    if (pipelineProgress?.status === 'completed') {
-      toast({
-        title: "Pipeline Completed",
-        description: `Generated ${pipelineProgress.templatesGenerated} templates from ${pipelineProgress.clustersFound} clusters`,
-      });
-      setActivePipeline(null);
-      queryClient.invalidateQueries({ queryKey: ['/api/templates'] });
-    } else if (pipelineProgress?.status === 'failed') {
-      toast({
-        title: "Pipeline Failed",
-        description: pipelineProgress.errorMessage || "Pipeline execution failed",
-        variant: "destructive",
-      });
-      setActivePipeline(null);
+    if (pipelineProgress && showProgressView) {
+      const timestamp = new Date().toLocaleTimeString();
+      const newLogs = [...progressLogs];
+
+      // Add current progress to logs
+      if (pipelineProgress.phase) {
+        newLogs.push(`[${timestamp}] Phase: ${pipelineProgress.phase}`);
+      }
+      if (pipelineProgress.processedResumes && pipelineProgress.totalResumes) {
+        newLogs.push(`[${timestamp}] Processed: ${pipelineProgress.processedResumes}/${pipelineProgress.totalResumes} resumes`);
+      }
+      if (pipelineProgress.clustersFound > 0) {
+        newLogs.push(`[${timestamp}] Found ${pipelineProgress.clustersFound} layout clusters`);
+      }
+      if (pipelineProgress.templatesGenerated > 0) {
+        newLogs.push(`[${timestamp}] Generated ${pipelineProgress.templatesGenerated} templates`);
+      }
+
+      if (pipelineProgress.status === 'completed') {
+        newLogs.push(`[${timestamp}] ✓ Pipeline completed successfully!`);
+        newLogs.push(`[${timestamp}] Final result: ${pipelineProgress.templatesGenerated} templates from ${pipelineProgress.clustersFound} clusters`);
+        setActivePipeline(null);
+        queryClient.invalidateQueries({ queryKey: ['/api/templates'] });
+      } else if (pipelineProgress.status === 'failed') {
+        newLogs.push(`[${timestamp}] ✗ Pipeline failed: ${pipelineProgress.errorMessage || "Unknown error"}`);
+        setActivePipeline(null);
+      }
+
+      setProgressLogs(newLogs.slice(-50)); // Keep last 50 log entries
     }
-  }, [pipelineProgress, toast, queryClient]);
+  }, [pipelineProgress, showProgressView]);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -176,6 +198,69 @@ export default function AdminPage() {
           <h1 className="text-3xl font-bold text-gray-900 mb-2">ML Pipeline Administration</h1>
           <p className="text-gray-600">Manage resume template generation using machine learning</p>
         </div>
+
+        {/* Terminal-style Progress View */}
+        {showProgressView && (
+          <Card className="border-gray-800 bg-gray-900 text-green-400">
+            <CardHeader className="border-b border-gray-800 bg-gray-800">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Terminal className="h-4 w-4" />
+                  <CardTitle className="text-green-400 text-sm">ML Pipeline Console</CardTitle>
+                  <Badge variant="secondary" className="bg-green-900 text-green-400 border-green-600">
+                    Live
+                  </Badge>
+                </div>
+                <div className="flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 w-6 p-0 text-gray-400 hover:text-white"
+                    onClick={() => setShowProgressView(false)}
+                  >
+                    <Minimize className="h-3 w-3" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 w-6 p-0 text-gray-400 hover:text-white"
+                    onClick={() => setShowProgressView(false)}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-4">
+              <div className="font-mono text-xs bg-black rounded border border-gray-700 p-4 h-64 overflow-y-auto">
+                <div className="text-green-500 mb-2">RedThread ML Pipeline v1.0.0</div>
+                <div className="text-gray-400 mb-4">{'>'} Starting resume template generation pipeline...</div>
+                {progressLogs.map((log, index) => (
+                  <div key={index} className="text-green-400 mb-1">
+                    {log}
+                  </div>
+                ))}
+                {activePipeline && (
+                  <div className="text-green-400 animate-pulse">
+                    {'>'} <span className="animate-pulse">_</span>
+                  </div>
+                )}
+              </div>
+              {activePipeline && pipelineProgress && (
+                <div className="mt-4 space-y-2">
+                  <div className="flex justify-between text-xs text-green-400">
+                    <span>Progress: {pipelineProgress.progress || 0}%</span>
+                    <span>Phase: {pipelineProgress.phase || 'Initializing'}</span>
+                  </div>
+                  <Progress 
+                    value={pipelineProgress.progress || 0} 
+                    className="h-2 bg-gray-700"
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <div className="grid gap-6">
           {/* Dataset Overview */}

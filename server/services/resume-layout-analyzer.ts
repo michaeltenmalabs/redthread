@@ -4,6 +4,7 @@ import { createHash } from 'crypto';
 import mammoth from 'mammoth';
 import fs from 'fs/promises';
 import path from 'path';
+import imageHash from 'image-hash';
 import { s3Service } from './s3-service';
 import type { LayoutFeatures } from '@shared/schema';
 
@@ -133,7 +134,8 @@ export class ResumeLayoutAnalyzer {
    */
   async extractLayoutFeatures(imageBuffer: Buffer): Promise<LayoutFeatures> {
     try {
-      const image = await Jimp.read(imageBuffer);
+      const Jimp = await import('jimp');
+      const image = await Jimp.default.read(imageBuffer);
       const { width, height } = image.bitmap;
 
       // Basic feature extraction using image analysis
