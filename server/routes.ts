@@ -9,6 +9,7 @@ import { parseResumeFile } from "./services/resume-parser";
 import { mlPipelineOrchestrator } from "./services/ml-pipeline-orchestrator";
 import { s3Service } from "./services/s3-service";
 import { analyzeResumeWithCorpus, getSmartSuggestions, generateResumeDocument } from "./services/resume-builder-service";
+import { resumeRankingService } from "./services/resume-ranking-service";
 import { insertResumeAnalysisSchema } from "@shared/schema";
 import multer from "multer";
 import * as fs from "fs";
@@ -599,6 +600,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error('Error generating resume:', error);
       res.status(500).json({ error: error.message || 'Failed to generate resume' });
+    }
+  });
+
+  // Resume Ranking API Routes
+  app.post('/api/ranking/analyze', async (req, res) => {
+    try {
+      const { sampleSize = 10 } = req.body;
+      
+      // Start ranking analysis
+      const batch = await resumeRankingService.rankResumesSample(sampleSize);
+      
+      res.json(batch);
+    } catch (error: any) {
+      console.error('Error in ranking analysis:', error);
+      res.status(500).json({ error: error.message || 'Failed to analyze resume rankings' });
+    }
+  });
+
+  app.get('/api/ranking/batch/:batchId', async (req, res) => {
+    try {
+      const { batchId } = req.params;
+      
+      const results = resumeRankingService.getRankingBatch(batchId);
+      if (!results) {
+        return res.status(404).json({ error: 'Batch not found' });
+      }
+      
+      res.json(results);
+    } catch (error: any) {
+      console.error('Error fetching ranking batch:', error);
+      res.status(500).json({ error: error.message || 'Failed to fetch ranking batch' });
     }
   });
 
