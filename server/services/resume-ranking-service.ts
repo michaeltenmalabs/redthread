@@ -13,6 +13,7 @@ export interface RankedResume {
   s3Key: string;
   classification: 'VISUAL' | 'DOC' | 'ERROR';
   isVisual: boolean;
+  textBoxCount: number;
   ranking: number;
   analysisDate: Date;
   fileSize: number;
@@ -123,6 +124,17 @@ class ResumeRankingService {
           // Parse Python script output
           const classificationResult = JSON.parse(stdout.trim());
           
+          // Count text boxes for PDF files
+          let textBoxCount = 0;
+          if (path.extname(file.key).toLowerCase() === '.pdf') {
+            try {
+              textBoxCount = await this.countTextBoxes(tempPath);
+            } catch (error) {
+              console.warn(`Failed to count text boxes for ${file.key}:`, error);
+              textBoxCount = -1;
+            }
+          }
+          
           // Create classified resume object
           const classifiedResume: RankedResume = {
             id: `resume_${Date.now()}_${i}`,
@@ -130,6 +142,7 @@ class ResumeRankingService {
             s3Key: file.key,
             classification: classificationResult.classification,
             isVisual: classificationResult.is_visual,
+            textBoxCount,
             ranking: i + 1, // Simple sequential ranking for now
             analysisDate: new Date(),
             fileSize: classificationResult.file_size || file.size,
@@ -152,6 +165,7 @@ class ResumeRankingService {
             s3Key: file.key,
             classification: 'ERROR',
             isVisual: false,
+            textBoxCount: -1,
             ranking: i + 1,
             analysisDate: new Date(),
             fileSize: file.size,
@@ -248,6 +262,33 @@ class ResumeRankingService {
   }
 
 
+
+  /**
+   * Count text boxes in a PDF file using pdfminer
+   */
+  private async countTextBoxes(pdfPath: string): Promise<number> {
+    try {
+      const pythonScript = path.join(process.cwd(), 'server', 'python-scripts', 'text_box_counter.py');
+      const command = `python3 "${pythonScript}" "${pdfPath}"`;
+      
+      const { stdout, stderr } = await execAsync(command);
+      
+      if (stderr) {
+        console.warn(`Text box counter warning:`, stderr);
+      }
+      
+      const result = JSON.parse(stdout.trim());
+      
+      if (result.success) {
+        return result.textBoxCount;
+      } else {
+        throw new Error(result.error || 'Failed to count text boxes');
+      }
+    } catch (error) {
+      console.error('Error counting text boxes:', error);
+      return -1;
+    }
+  }
 
   /**
    * Clear all ranking cache data

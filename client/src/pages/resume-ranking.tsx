@@ -23,6 +23,7 @@ interface ClassifiedResume {
   fileName: string;
   classification: 'VISUAL' | 'DOC' | 'ERROR';
   isVisual: boolean;
+  textBoxCount: number;
   ranking: number;
   analysisDate: string;
   fileSize: number;
@@ -441,6 +442,7 @@ function ClassificationTable({ batchId }: { batchId: string }) {
             <TableHead>Resume File</TableHead>
             <TableHead className="text-center">Classification</TableHead>
             <TableHead className="text-center">Visual Type</TableHead>
+            <TableHead className="text-center">Text Boxes</TableHead>
             <TableHead className="text-center">File Size</TableHead>
             <TableHead className="text-center">Status</TableHead>
           </TableRow>
@@ -469,6 +471,16 @@ function ClassificationTable({ batchId }: { batchId: string }) {
               <TableCell className="text-center">
                 <span className={`font-medium ${resume.isVisual ? 'text-purple-600' : 'text-blue-600'}`}>
                   {resume.isVisual ? 'Visual' : 'Document'}
+                </span>
+              </TableCell>
+              <TableCell className="text-center">
+                <span className="font-mono text-sm">
+                  {resume.fileName.toLowerCase().endsWith('.pdf') 
+                    ? resume.textBoxCount >= 0 
+                      ? resume.textBoxCount 
+                      : 'Error'
+                    : 'N/A'
+                  }
                 </span>
               </TableCell>
               <TableCell className="text-center">
