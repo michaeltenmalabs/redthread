@@ -111,21 +111,26 @@ export class ONetDatabaseService {
     try {
       // Get all tables from information_schema
       const tablesResult = await db.execute(sql`
-        SELECT table_name, table_schema 
+        SELECT table_name 
         FROM information_schema.tables 
         WHERE table_schema = 'public' 
         AND table_name NOT IN ('sessions', 'users', 'resume_analyses')
         ORDER BY table_name
-      `) as { rows: Array<Array<string | number>> };
+      `);
 
       const tables: TableInfo[] = [];
 
-      for (const table of tablesResult.rows) {
-        const tableName = table[0] as string;
+      for (const tableRow of tablesResult) {
+        const tableName = (tableRow as any).table_name as string;
         
-        // Get row count
-        const countResult = await db.execute(sql.raw(`SELECT COUNT(*) FROM "${tableName}"`));
-        const rowCount = parseInt(countResult.rows[0][0] as string) || 0;
+        // Get row count (skip if table doesn't exist yet)
+        let rowCount = 0;
+        try {
+          const countResult = await db.execute(sql.raw(`SELECT COUNT(*) as count FROM "${tableName}"`));
+          rowCount = parseInt((countResult[0] as any).count) || 0;
+        } catch (error) {
+          console.warn(`Could not count rows for table ${tableName}:`, error);
+        }
 
         // Get column information
         const columnsResult = await db.execute(sql`
@@ -136,7 +141,7 @@ export class ONetDatabaseService {
           ORDER BY ordinal_position
         `);
         
-        const columns = columnsResult.rows.map(row => row[0] as string);
+        const columns = columnsResult.map(row => (row as any).column_name as string);
 
         tables.push({
           table_name: tableName,
@@ -192,7 +197,7 @@ export class ONetDatabaseService {
         ORDER BY ordinal_position
       `);
       
-      const columns = columnsResult.rows.map(row => row[0] as string);
+      const columns = columnsResult.map(row => (row as any).column_name as string);
 
       // Build WHERE clause
       let whereClause = '';
@@ -220,9 +225,9 @@ export class ONetDatabaseService {
       }
 
       // Get total count
-      const countQuery = `SELECT COUNT(*) FROM "${tableName}" ${whereClause}`;
+      const countQuery = `SELECT COUNT(*) as count FROM "${tableName}" ${whereClause}`;
       const countResult = await db.execute(sql.raw(countQuery));
-      const totalCount = parseInt(countResult.rows[0][0] as string) || 0;
+      const totalCount = parseInt((countResult[0] as any).count) || 0;
 
       // Get paginated data
       const offset = (page - 1) * pageSize;
@@ -236,9 +241,14 @@ export class ONetDatabaseService {
 
       const dataResult = await db.execute(sql.raw(dataQuery));
 
+      // Convert result to array format for frontend compatibility
+      const rows = dataResult.map(row => 
+        columns.map(col => (row as any)[col])
+      );
+
       return {
         columns,
-        rows: dataResult.rows,
+        rows,
         total_count: totalCount
       };
     } catch (error: any) {
