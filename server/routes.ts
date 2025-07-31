@@ -688,6 +688,128 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // O*NET Database API Routes
+  app.post('/api/onet/search', async (req, res) => {
+    try {
+      const { query, category = 'all' } = req.body;
+      
+      // Mock data for demonstration - user will provide real O*NET database
+      const mockOccupations = [
+        {
+          code: "15-1254",
+          title: "Web Developers",
+          description: "Develop and implement websites, web applications, application databases, and interactive web interfaces.",
+          typical_education: "Associate's degree",
+          work_experience: "None",
+          job_training: "None",
+          median_wages: 77200,
+          employment_outlook: "13% (Much faster than average)",
+          job_openings: 17900
+        }
+      ];
+      
+      const filteredResults = mockOccupations.filter(occ => 
+        occ.title.toLowerCase().includes(query.toLowerCase()) ||
+        occ.description.toLowerCase().includes(query.toLowerCase())
+      );
+      
+      res.json(filteredResults);
+    } catch (error: any) {
+      console.error('Error searching O*NET database:', error);
+      res.status(500).json({ error: error.message || 'Failed to search O*NET database' });
+    }
+  });
+
+  app.get('/api/onet/occupation/:code', async (req, res) => {
+    try {
+      const { code } = req.params;
+      
+      const mockOccupation = {
+        code: code,
+        title: "Web Developers",
+        description: "Develop and implement websites, web applications, application databases, and interactive web interfaces.",
+        typical_education: "Associate's degree",
+        work_experience: "None",
+        job_training: "None", 
+        median_wages: 77200,
+        employment_outlook: "13% (Much faster than average)",
+        job_openings: 17900
+      };
+      
+      res.json(mockOccupation);
+    } catch (error: any) {
+      console.error('Error fetching occupation details:', error);
+      res.status(500).json({ error: error.message || 'Failed to fetch occupation details' });
+    }
+  });
+
+  app.get('/api/onet/skills/:occupationCode', async (req, res) => {
+    try {
+      const { occupationCode } = req.params;
+      
+      const mockSkills = [
+        {
+          skill_id: "2.B.1.a",
+          skill_name: "Programming",
+          level_required: 5.5,
+          importance: 4.8,
+          occupation_code: occupationCode
+        },
+        {
+          skill_id: "2.B.1.b", 
+          skill_name: "Critical Thinking",
+          level_required: 4.2,
+          importance: 4.5,
+          occupation_code: occupationCode
+        }
+      ];
+      
+      res.json(mockSkills);
+    } catch (error: any) {
+      console.error('Error fetching occupation skills:', error);
+      res.status(500).json({ error: error.message || 'Failed to fetch occupation skills' });
+    }
+  });
+
+  app.get('/api/onet/tasks/:occupationCode', async (req, res) => {
+    try {
+      const { occupationCode } = req.params;
+      
+      const mockTasks = [
+        {
+          task_id: "T1",
+          task_description: "Design, build, or maintain Web sites, using authoring or scripting languages, content creation tools, management tools, and digital media.",
+          importance: 4.5,
+          frequency: 4.2,
+          occupation_code: occupationCode
+        }
+      ];
+      
+      res.json(mockTasks);
+    } catch (error: any) {
+      console.error('Error fetching occupation tasks:', error);
+      res.status(500).json({ error: error.message || 'Failed to fetch occupation tasks' });
+    }
+  });
+
+  app.get('/api/onet/stats', async (req, res) => {
+    try {
+      const mockStats = {
+        total_occupations: 923,
+        total_skills: 35,
+        total_tasks: 19000,
+        total_knowledge_areas: 33,
+        total_work_activities: 41,
+        last_updated: "2024-07-31"
+      };
+      
+      res.json(mockStats);
+    } catch (error: any) {
+      console.error('Error fetching O*NET stats:', error);
+      res.status(500).json({ error: error.message || 'Failed to fetch O*NET statistics' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

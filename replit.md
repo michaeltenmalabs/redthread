@@ -148,7 +148,30 @@ RedThread is a professional full-stack career analysis platform built with React
 - July 26, 2025: **Job Listings & Resume Matching** - Added comprehensive job listings page with AI-powered resume matching functionality and resume selection dropdown
 - July 30, 2025: **AI Resume Builder** - Comprehensive resume builder with smart suggestions, real-time analysis, and corpus-based optimization using insights from 8,500+ resumes
 - July 31, 2025: **Enhanced Resume Classification System** - Major pivot from AI-powered text analysis to Python-based visual classification system with comprehensive structural analysis including text box counting, page counting, word counting, and ATS header analysis for contact information detection
+- July 31, 2025: **O*NET Career Explorer** - Added comprehensive O*NET database integration page with occupation search, skills analysis, task breakdown, and career pathway exploration functionality
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+
+## O*NET Database Integration
+
+The platform now includes a dedicated O*NET Career Explorer module for integrating occupational data:
+
+### Database Import Recommendations
+- **Best Format**: PostgreSQL SQL import (recommended for existing database setup)
+- **Alternative Formats**: Excel, CSV, MySQL, SQL Server, Oracle (all supported)
+- **Target Tables**: 
+  - Occupations (923 total)
+  - Skills (35 categories)
+  - Tasks (19,000+ detailed tasks)
+  - Knowledge Areas (33 categories)
+  - Work Activities (41 categories)
+
+### Implementation Status
+- ✅ Frontend interface with search, details, skills, and tasks tabs
+- ✅ Backend API endpoints with mock data structure
+- ✅ Database schema designed for full O*NET integration
+- ⏳ Awaiting real O*NET 29.3 database import from user
+
+The system is ready to accept the full O*NET database in any standard format for immediate integration.

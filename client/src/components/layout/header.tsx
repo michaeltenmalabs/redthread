@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { FileText, Briefcase, ScrollText, Smartphone, Edit, Phone, Search, Menu, Settings, Wand2, BarChart3 } from "lucide-react";
+import { FileText, Briefcase, ScrollText, Smartphone, Edit, Phone, Search, Menu, Settings, Wand2, BarChart3, Database } from "lucide-react";
 
 export function Header() {
   const [location] = useLocation();
@@ -17,6 +17,7 @@ export function Header() {
     { href: "/contract-pdf-editor", label: "PDF Editor", icon: Edit },
     { href: "/admin", label: "ML Admin", icon: Settings },
     { href: "/resume-ranking", label: "Resume Rankings", icon: BarChart3 },
+    { href: "/onet-explorer", label: "O*NET Explorer", icon: Database },
     { href: "/mobile-preview", label: "Mobile Preview", icon: Smartphone },
     { href: "/mobile-preview-2", label: "Mobile Flow", icon: Phone },
   ];
