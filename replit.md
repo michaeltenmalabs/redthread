@@ -147,6 +147,7 @@ RedThread is a professional full-stack career analysis platform built with React
 - July 15, 2025: **Direct PDF Text Highlighting** - Enhanced PDF annotation to use PDF.js text extraction for precise text matching and highlighting of concerning clauses with yellow highlights
 - July 26, 2025: **Job Listings & Resume Matching** - Added comprehensive job listings page with AI-powered resume matching functionality and resume selection dropdown
 - July 30, 2025: **AI Resume Builder** - Comprehensive resume builder with smart suggestions, real-time analysis, and corpus-based optimization using insights from 8,500+ resumes
+- July 31, 2025: **Enhanced Resume Classification System** - Major pivot from AI-powered text analysis to Python-based visual classification system with comprehensive structural analysis including text box counting, page counting, word counting, and ATS header analysis for contact information detection
 
 ## User Preferences
 

@@ -16,6 +16,7 @@ export interface RankedResume {
   textBoxCount: number;
   pageCount: number;
   wordCount: number;
+  atsHeader: string[];
   ranking: number;
   analysisDate: Date;
   fileSize: number;
@@ -126,10 +127,11 @@ class ResumeRankingService {
           // Parse Python script output
           const classificationResult = JSON.parse(stdout.trim());
           
-          // Count text boxes, pages, and words for PDF files
+          // Count text boxes, pages, words, and analyze ATS header for PDF files
           let textBoxCount = 0;
           let pageCount = 0;
           let wordCount = 0;
+          let atsHeader: string[] = [];
           if (path.extname(file.key).toLowerCase() === '.pdf') {
             try {
               textBoxCount = await this.countTextBoxes(tempPath);
@@ -151,6 +153,13 @@ class ResumeRankingService {
               console.warn(`Failed to count words for ${file.key}:`, error);
               wordCount = -1;
             }
+            
+            try {
+              atsHeader = await this.analyzeATSHeader(tempPath);
+            } catch (error) {
+              console.warn(`Failed to analyze ATS header for ${file.key}:`, error);
+              atsHeader = [];
+            }
           }
           
           // Create classified resume object
@@ -163,6 +172,7 @@ class ResumeRankingService {
             textBoxCount,
             pageCount,
             wordCount,
+            atsHeader,
             ranking: i + 1, // Simple sequential ranking for now
             analysisDate: new Date(),
             fileSize: classificationResult.file_size || file.size,
@@ -188,6 +198,7 @@ class ResumeRankingService {
             textBoxCount: -1,
             pageCount: -1,
             wordCount: -1,
+            atsHeader: [],
             ranking: i + 1,
             analysisDate: new Date(),
             fileSize: file.size,
@@ -363,6 +374,33 @@ class ResumeRankingService {
     } catch (error) {
       console.error('Error counting words:', error);
       return -1;
+    }
+  }
+
+  /**
+   * Analyze ATS header section for contact information
+   */
+  private async analyzeATSHeader(pdfPath: string): Promise<string[]> {
+    try {
+      const pythonScript = path.join(process.cwd(), 'server', 'python-scripts', 'ats_header_analyzer.py');
+      const command = `python3 "${pythonScript}" "${pdfPath}"`;
+      
+      const { stdout, stderr } = await execAsync(command);
+      
+      if (stderr) {
+        console.warn(`ATS header analyzer warning:`, stderr);
+      }
+      
+      const result = JSON.parse(stdout.trim());
+      
+      if (result.success) {
+        return result.atsHeader;
+      } else {
+        throw new Error(result.error || 'Failed to analyze ATS header');
+      }
+    } catch (error) {
+      console.error('Error analyzing ATS header:', error);
+      return [];
     }
   }
 

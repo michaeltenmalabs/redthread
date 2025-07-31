@@ -26,6 +26,7 @@ interface ClassifiedResume {
   textBoxCount: number;
   pageCount: number;
   wordCount: number;
+  atsHeader: string[];
   ranking: number;
   analysisDate: string;
   fileSize: number;
@@ -447,6 +448,7 @@ function ClassificationTable({ batchId }: { batchId: string }) {
             <TableHead className="text-center">Text Boxes</TableHead>
             <TableHead className="text-center">Pages</TableHead>
             <TableHead className="text-center">Words</TableHead>
+            <TableHead className="text-center">ATS Header</TableHead>
             <TableHead className="text-center">File Size</TableHead>
             <TableHead className="text-center">Status</TableHead>
           </TableRow>
@@ -506,6 +508,34 @@ function ClassificationTable({ batchId }: { batchId: string }) {
                     : 'N/A'
                   }
                 </span>
+              </TableCell>
+              <TableCell className="text-center">
+                <div className="flex flex-wrap gap-1 justify-center">
+                  {resume.fileName.toLowerCase().endsWith('.pdf') ? (
+                    resume.atsHeader && resume.atsHeader.length > 0 ? (
+                      resume.atsHeader.map((type, index) => (
+                        <Badge 
+                          key={index}
+                          variant="outline" 
+                          className={`text-xs ${
+                            type === 'Duplicate' ? 'bg-red-50 text-red-700 border-red-300' :
+                            type === 'Name' ? 'bg-blue-50 text-blue-700 border-blue-300' :
+                            type === 'Email' ? 'bg-green-50 text-green-700 border-green-300' :
+                            type === 'Phone' ? 'bg-yellow-50 text-yellow-700 border-yellow-300' :
+                            type === 'URL' ? 'bg-purple-50 text-purple-700 border-purple-300' :
+                            'bg-gray-50 text-gray-700 border-gray-300'
+                          }`}
+                        >
+                          {type}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-gray-500 text-xs">None</span>
+                    )
+                  ) : (
+                    <span className="text-gray-500 text-xs">N/A</span>
+                  )}
+                </div>
               </TableCell>
               <TableCell className="text-center">
                 <span className="text-gray-600">
