@@ -18,6 +18,7 @@ export function Header() {
     { href: "/admin", label: "ML Admin", icon: Settings },
     { href: "/resume-ranking", label: "Resume Rankings", icon: BarChart3 },
     { href: "/onet-explorer", label: "O*NET Explorer", icon: Database },
+    { href: "/onet-research", label: "O*NET Research", icon: Search },
     { href: "/mobile-preview", label: "Mobile Preview", icon: Smartphone },
     { href: "/mobile-preview-2", label: "Mobile Flow", icon: Phone },
   ];

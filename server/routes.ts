@@ -810,6 +810,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // O*NET Research Database API Routes
+  app.post('/api/onet-research/import', async (req, res) => {
+    try {
+      const { onetDatabaseService } = await import('./services/onet-db-service');
+      const result = await onetDatabaseService.importONetDatabase();
+      res.json(result);
+    } catch (error: any) {
+      console.error('Error importing O*NET database:', error);
+      res.status(500).json({ error: error.message || 'Failed to import O*NET database' });
+    }
+  });
+
+  app.get('/api/onet-research/tables', async (req, res) => {
+    try {
+      const { onetDatabaseService } = await import('./services/onet-db-service');
+      const tables = await onetDatabaseService.getTableList();
+      res.json(tables);
+    } catch (error: any) {
+      console.error('Error fetching table list:', error);
+      res.status(500).json({ error: error.message || 'Failed to fetch table list' });
+    }
+  });
+
+  app.get('/api/onet-research/data/:tableName', async (req, res) => {
+    try {
+      const { tableName } = req.params;
+      const { 
+        page = 1, 
+        pageSize = 25, 
+        search = '', 
+        sortColumn = '', 
+        sortDirection = 'asc',
+        filterColumn = '',
+        filterValue = ''
+      } = req.query;
+
+      const { onetDatabaseService } = await import('./services/onet-db-service');
+      const result = await onetDatabaseService.queryTable(tableName, {
+        page: parseInt(page as string),
+        pageSize: parseInt(pageSize as string),
+        search: search as string,
+        sortColumn: sortColumn as string,
+        sortDirection: sortDirection as 'asc' | 'desc',
+        filterColumn: filterColumn as string,
+        filterValue: filterValue as string
+      });
+      
+      res.json(result);
+    } catch (error: any) {
+      console.error('Error querying table data:', error);
+      res.status(500).json({ error: error.message || 'Failed to query table data' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
