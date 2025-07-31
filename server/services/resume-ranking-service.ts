@@ -15,6 +15,7 @@ export interface RankedResume {
   isVisual: boolean;
   textBoxCount: number;
   pageCount: number;
+  wordCount: number;
   ranking: number;
   analysisDate: Date;
   fileSize: number;
@@ -125,9 +126,10 @@ class ResumeRankingService {
           // Parse Python script output
           const classificationResult = JSON.parse(stdout.trim());
           
-          // Count text boxes and pages for PDF files
+          // Count text boxes, pages, and words for PDF files
           let textBoxCount = 0;
           let pageCount = 0;
+          let wordCount = 0;
           if (path.extname(file.key).toLowerCase() === '.pdf') {
             try {
               textBoxCount = await this.countTextBoxes(tempPath);
@@ -142,6 +144,13 @@ class ResumeRankingService {
               console.warn(`Failed to count pages for ${file.key}:`, error);
               pageCount = -1;
             }
+            
+            try {
+              wordCount = await this.countWords(tempPath);
+            } catch (error) {
+              console.warn(`Failed to count words for ${file.key}:`, error);
+              wordCount = -1;
+            }
           }
           
           // Create classified resume object
@@ -153,6 +162,7 @@ class ResumeRankingService {
             isVisual: classificationResult.is_visual,
             textBoxCount,
             pageCount,
+            wordCount,
             ranking: i + 1, // Simple sequential ranking for now
             analysisDate: new Date(),
             fileSize: classificationResult.file_size || file.size,
@@ -177,6 +187,7 @@ class ResumeRankingService {
             isVisual: false,
             textBoxCount: -1,
             pageCount: -1,
+            wordCount: -1,
             ranking: i + 1,
             analysisDate: new Date(),
             fileSize: file.size,
@@ -324,6 +335,33 @@ class ResumeRankingService {
       }
     } catch (error) {
       console.error('Error counting pages:', error);
+      return -1;
+    }
+  }
+
+  /**
+   * Count words in a PDF file using pdfminer
+   */
+  private async countWords(pdfPath: string): Promise<number> {
+    try {
+      const pythonScript = path.join(process.cwd(), 'server', 'python-scripts', 'word_counter.py');
+      const command = `python3 "${pythonScript}" "${pdfPath}"`;
+      
+      const { stdout, stderr } = await execAsync(command);
+      
+      if (stderr) {
+        console.warn(`Word counter warning:`, stderr);
+      }
+      
+      const result = JSON.parse(stdout.trim());
+      
+      if (result.success) {
+        return result.wordCount;
+      } else {
+        throw new Error(result.error || 'Failed to count words');
+      }
+    } catch (error) {
+      console.error('Error counting words:', error);
       return -1;
     }
   }

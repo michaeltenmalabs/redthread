@@ -25,6 +25,7 @@ interface ClassifiedResume {
   isVisual: boolean;
   textBoxCount: number;
   pageCount: number;
+  wordCount: number;
   ranking: number;
   analysisDate: string;
   fileSize: number;
@@ -445,6 +446,7 @@ function ClassificationTable({ batchId }: { batchId: string }) {
             <TableHead className="text-center">Visual Type</TableHead>
             <TableHead className="text-center">Text Boxes</TableHead>
             <TableHead className="text-center">Pages</TableHead>
+            <TableHead className="text-center">Words</TableHead>
             <TableHead className="text-center">File Size</TableHead>
             <TableHead className="text-center">Status</TableHead>
           </TableRow>
@@ -490,6 +492,16 @@ function ClassificationTable({ batchId }: { batchId: string }) {
                   {resume.fileName.toLowerCase().endsWith('.pdf') 
                     ? resume.pageCount >= 0 
                       ? resume.pageCount 
+                      : 'Error'
+                    : 'N/A'
+                  }
+                </span>
+              </TableCell>
+              <TableCell className="text-center">
+                <span className="font-mono text-sm">
+                  {resume.fileName.toLowerCase().endsWith('.pdf') 
+                    ? resume.wordCount >= 0 
+                      ? resume.wordCount.toLocaleString()
                       : 'Error'
                     : 'N/A'
                   }
