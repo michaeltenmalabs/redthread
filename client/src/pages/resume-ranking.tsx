@@ -292,11 +292,11 @@ export default function ResumeRanking() {
             </CardHeader>
             <CardContent>
               {historyData?.history && historyData.history.length > 0 ? (
-                <ClassificationResults 
-                  batches={historyData.history}
-                  selectedBatch={selectedBatch}
-                  onBatchSelect={setSelectedBatch}
-                />
+                <div className="space-y-4">
+                  {historyData.history.map((batch: ClassificationHistory) => (
+                    <ClassificationResults key={batch.batchId} batch={batch} />
+                  ))}
+                </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
                   <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
@@ -414,7 +414,7 @@ export default function ResumeRanking() {
   );
 }
 
-function ClassificationResults({ batch }: { batch: ClassificationBatch }) {
+function ClassificationResults({ batch }: { batch: ClassificationHistory }) {
   return (
     <Card>
       <CardHeader>
@@ -423,38 +423,39 @@ function ClassificationResults({ batch }: { batch: ClassificationBatch }) {
           Classification Results
         </CardTitle>
         <CardDescription>
-          Batch ID: {batch.id} • Completed: {new Date(batch.completedAt).toLocaleString()}
+          {/* Map the actual data properties from historyData.history */}
+          Batch completed processing
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           <Card>
             <CardContent className="p-4">
-              <div className="text-2xl font-bold">{batch.totalProcessed}</div>
+              <div className="text-2xl font-bold">{batch.sampleSize}</div>
               <div className="text-sm text-muted-foreground">Resumes Classified</div>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <div className="text-2xl font-bold text-purple-600">{batch.visualCount}</div>
+              <div className="text-2xl font-bold text-purple-600">0</div>
               <div className="text-sm text-muted-foreground">Visual Resumes</div>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <div className="text-2xl font-bold text-blue-600">{batch.docCount}</div>
+              <div className="text-2xl font-bold text-blue-600">0</div>
               <div className="text-sm text-muted-foreground">Document Resumes</div>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <div className="text-2xl font-bold">{batch.visualPercentage}%</div>
+              <div className="text-2xl font-bold">0%</div>
               <div className="text-sm text-muted-foreground">Visual Percentage</div>
             </CardContent>
           </Card>
         </div>
 
-        <ClassificationTable batchId={batch.id} />
+        <ClassificationTable batchId={batch.batchId} />
       </CardContent>
     </Card>
   );

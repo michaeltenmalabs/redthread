@@ -65,10 +65,10 @@ def classify_resume(pdf_path):
         result = {
             "filename": os.path.basename(pdf_path),
             "classification": "VISUAL" if is_visual else "DOC",
-            "is_visual": is_visual,
-            "file_size": file_size,
+            "is_visual": bool(is_visual),
+            "file_size": int(file_size),
             "processed_successfully": True,
-            "error": None
+            "error": ""
         }
         
         return result

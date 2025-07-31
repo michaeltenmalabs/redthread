@@ -26,5 +26,19 @@
     "avgScore": 0,
     "topScore": 0,
     "processingTimeMs": 2609
+  },
+  {
+    "batchId": "batch_1753932830030",
+    "resumeKeys": [
+      "resumes/1720646884768-SamanthaJames__20250721T225855.pdf",
+      "resumes/1716680936962-JoshuaPantalleresco__20250721T185346.pdf",
+      "resumes/1720704306004-VarmaCSResume__20250721T225658.pdf"
+    ],
+    "startTime": "2025-07-31T03:33:49.603Z",
+    "completionTime": "2025-07-31T03:33:51.635Z",
+    "sampleSize": 3,
+    "avgScore": 0,
+    "topScore": 0,
+    "processingTimeMs": 2032
   }
 ]
