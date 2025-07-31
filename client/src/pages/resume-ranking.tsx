@@ -27,6 +27,7 @@ interface ClassifiedResume {
   pageCount: number;
   wordCount: number;
   atsHeader: string[];
+  fontStatus: string;
   ranking: number;
   analysisDate: string;
   fileSize: number;
@@ -449,6 +450,7 @@ function ClassificationTable({ batchId }: { batchId: string }) {
             <TableHead className="text-center">Pages</TableHead>
             <TableHead className="text-center">Words</TableHead>
             <TableHead className="text-center">ATS Header</TableHead>
+            <TableHead className="text-center">Font</TableHead>
             <TableHead className="text-center">File Size</TableHead>
             <TableHead className="text-center">Status</TableHead>
           </TableRow>
@@ -536,6 +538,26 @@ function ClassificationTable({ batchId }: { batchId: string }) {
                     <span className="text-gray-500 text-xs">N/A</span>
                   )}
                 </div>
+              </TableCell>
+              <TableCell className="text-center">
+                {resume.fileName.toLowerCase().endsWith('.pdf') ? (
+                  <Badge 
+                    variant="outline"
+                    className={`text-xs ${
+                      resume.fontStatus === 'STANDARD' ? 'bg-green-50 text-green-700 border-green-300' :
+                      resume.fontStatus === 'NOT STANDARD' ? 'bg-orange-50 text-orange-700 border-orange-300' :
+                      resume.fontStatus === 'ERROR' ? 'bg-red-50 text-red-700 border-red-300' :
+                      'bg-gray-50 text-gray-700 border-gray-300'
+                    }`}
+                  >
+                    {resume.fontStatus === 'STANDARD' ? 'Standard' :
+                     resume.fontStatus === 'NOT STANDARD' ? 'Non-Standard' :
+                     resume.fontStatus === 'ERROR' ? 'Error' :
+                     'Unknown'}
+                  </Badge>
+                ) : (
+                  <span className="text-gray-500 text-xs">N/A</span>
+                )}
               </TableCell>
               <TableCell className="text-center">
                 <span className="text-gray-600">

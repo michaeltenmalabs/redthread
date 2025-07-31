@@ -17,6 +17,7 @@ export interface RankedResume {
   pageCount: number;
   wordCount: number;
   atsHeader: string[];
+  fontStatus: string;
   ranking: number;
   analysisDate: Date;
   fileSize: number;
@@ -127,11 +128,12 @@ class ResumeRankingService {
           // Parse Python script output
           const classificationResult = JSON.parse(stdout.trim());
           
-          // Count text boxes, pages, words, and analyze ATS header for PDF files
+          // Count text boxes, pages, words, analyze ATS header, and check fonts for PDF files
           let textBoxCount = 0;
           let pageCount = 0;
           let wordCount = 0;
           let atsHeader: string[] = [];
+          let fontStatus = 'UNKNOWN';
           if (path.extname(file.key).toLowerCase() === '.pdf') {
             try {
               textBoxCount = await this.countTextBoxes(tempPath);
@@ -160,6 +162,13 @@ class ResumeRankingService {
               console.warn(`Failed to analyze ATS header for ${file.key}:`, error);
               atsHeader = [];
             }
+            
+            try {
+              fontStatus = await this.analyzeFonts(tempPath);
+            } catch (error) {
+              console.warn(`Failed to analyze fonts for ${file.key}:`, error);
+              fontStatus = 'ERROR';
+            }
           }
           
           // Create classified resume object
@@ -173,6 +182,7 @@ class ResumeRankingService {
             pageCount,
             wordCount,
             atsHeader,
+            fontStatus,
             ranking: i + 1, // Simple sequential ranking for now
             analysisDate: new Date(),
             fileSize: classificationResult.file_size || file.size,
@@ -199,6 +209,7 @@ class ResumeRankingService {
             pageCount: -1,
             wordCount: -1,
             atsHeader: [],
+            fontStatus: 'ERROR',
             ranking: i + 1,
             analysisDate: new Date(),
             fileSize: file.size,
@@ -401,6 +412,33 @@ class ResumeRankingService {
     } catch (error) {
       console.error('Error analyzing ATS header:', error);
       return [];
+    }
+  }
+
+  /**
+   * Analyze fonts used in PDF and determine if they are standard
+   */
+  private async analyzeFonts(pdfPath: string): Promise<string> {
+    try {
+      const pythonScript = path.join(process.cwd(), 'server', 'python-scripts', 'font_analyzer.py');
+      const command = `python3 "${pythonScript}" "${pdfPath}"`;
+      
+      const { stdout, stderr } = await execAsync(command);
+      
+      if (stderr) {
+        console.warn(`Font analyzer warning:`, stderr);
+      }
+      
+      const result = JSON.parse(stdout.trim());
+      
+      if (result.success) {
+        return result.fontStatus;
+      } else {
+        throw new Error(result.error || 'Failed to analyze fonts');
+      }
+    } catch (error) {
+      console.error('Error analyzing fonts:', error);
+      return 'ERROR';
     }
   }
 
