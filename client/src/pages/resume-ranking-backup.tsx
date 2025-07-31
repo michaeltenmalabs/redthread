@@ -6,40 +6,41 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { AlertCircle, TrendingUp, TrendingDown, Clock, FileText, Star, Terminal, History, Download, Play } from 'lucide-react';
+import { AlertCircle, TrendingUp, TrendingDown, Clock, FileText, Star, Terminal, History, Download, Play, Trash2 } from 'lucide-react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { toast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 
 interface RankedResume {
   id: string;
   fileName: string;
-  s3Key: string;
-  overallScore: number;
-  atsScore: number;
-  matchScore: number;
+  classification: 'VISUAL' | 'DOC' | 'ERROR';
+  isVisual: boolean;
   ranking: number;
-  strengths: string[];
-  weaknesses: string[];
-  improvements: string[];
   analysisDate: string;
   fileSize: number;
-  extractedText: string;
-  analysisMetrics: {
-    keywordDensity: number;
-    contentQuality: number;
-    structureScore: number;
-    achievementQuantification: number;
-  };
+  processedSuccessfully: boolean;
+  error?: string;
 }
 
 interface RankingBatch {
   id: string;
   totalProcessed: number;
-  avgScore: number;
-  topPerformers: RankedResume[];
-  bottomPerformers: RankedResume[];
+  visualCount: number;
+  docCount: number;
+  errorCount: number;
+  visualPercentage: number;
   completedAt: string;
   processingTimeMs: number;
+  visualResumes: RankedResume[];
+  docResumes: RankedResume[];
 }
 
 interface ProcessingProgress {
@@ -73,7 +74,7 @@ export default function ResumeRanking() {
   const [selectedBatch, setSelectedBatch] = useState<RankingBatch | null>(null);
   const [progress, setProgress] = useState<ProcessingProgress | null>(null);
   const [consoleLog, setConsoleLog] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<string>('control');
+  const [activeTab, setActiveTab] = useState<string>('results');
   const consoleRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
@@ -82,6 +83,33 @@ export default function ResumeRanking() {
     queryKey: ['/api/ranking/history'],
     refetchInterval: 1000, // Refresh every second during processing
   });
+
+  // Auto-select the most recent batch when history loads
+  useEffect(() => {
+    if (historyData?.history && historyData.history.length > 0 && !selectedBatch) {
+      const mostRecentBatch = historyData.history[0];
+      // Create a mock batch object for display
+      const mockBatch: RankingBatch = {
+        id: mostRecentBatch.batchId,
+        totalProcessed: mostRecentBatch.sampleSize,
+        avgScore: mostRecentBatch.avgScore,
+        topPerformers: [],
+        bottomPerformers: [],
+        completedAt: mostRecentBatch.completionTime,
+        processingTimeMs: mostRecentBatch.processingTimeMs
+      };
+      setSelectedBatch(mockBatch);
+    }
+  }, [historyData?.history, selectedBatch]);
+
+  const addConsoleLog = (message: string) => {
+    const timestamp = new Date().toLocaleTimeString();
+    const logEntry = `[${timestamp}] ${message}`;
+    setConsoleLog(prev => {
+      const newLog = [...prev, logEntry];
+      return newLog.slice(-50);
+    });
+  };
 
   const rankMutation = useMutation({
     mutationFn: async (sampleSize: number) => {
@@ -159,76 +187,40 @@ export default function ResumeRanking() {
     };
   }, [rankMutation.isPending]);
 
-  const addConsoleLog = (message: string) => {
-    const timestamp = new Date().toLocaleTimeString();
-    const logEntry = `[${timestamp}] ${message}`;
-    setConsoleLog(prev => {
-      const newLog = [...prev, logEntry];
-      return newLog.slice(-50);
-    });
+  const startRanking = (sampleSize: number) => {
+    rankMutation.mutate(sampleSize);
   };
 
-  const rankMutation = useMutation({
-    mutationFn: async (sampleSize: number) => {
-      addConsoleLog(`Starting ranking analysis for ${sampleSize} resumes...`);
-      setActiveTab('console');
-      
-      const response = await apiRequest('POST', '/api/ranking/analyze', { sampleSize });
-      return response.json();
-    },
-    onSuccess: (batch: RankingBatch) => {
-      setSelectedBatch(batch);
-      setProgress(null);
-      addConsoleLog(`✅ Ranking completed! Analyzed ${batch.totalProcessed} resumes in ${(batch.processingTimeMs / 1000).toFixed(1)}s`);
-      addConsoleLog(`📊 Average score: ${batch.avgScore}/100`);
-      addConsoleLog(`🏆 Top performer: ${batch.topPerformers[0]?.overallScore}/100`);
-      
-      // Refresh history data
+  const clearMutation = useMutation({
+    mutationFn: () => apiRequest('DELETE', '/api/ranking/history'),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/ranking/history'] });
-      
-      // Switch to results tab
-      setTimeout(() => setActiveTab('results'), 1000);
-      
       toast({
-        title: "Ranking Complete",
-        description: `Analyzed ${batch.totalProcessed} resumes in ${(batch.processingTimeMs / 1000).toFixed(1)}s`,
+        title: "History Cleared",
+        description: "All ranking data has been cleared successfully.",
       });
     },
-    onError: (error: Error) => {
-      setProgress(null);
-      addConsoleLog(`❌ Ranking failed: ${error.message}`);
-      
+    onError: (error: any) => {
       toast({
-        title: "Ranking Failed",
-        description: error.message,
+        title: "Clear Failed",
+        description: error.message || "Failed to clear ranking data",
         variant: "destructive",
       });
     },
   });
 
-  const startRanking = (sampleSize: number) => {
-    rankMutation.mutate(sampleSize);
-  };
-
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return 'text-green-600';
-    if (score >= 60) return 'text-yellow-600';
-    return 'text-red-600';
-  };
-
-  const getScoreBadgeVariant = (score: number): "default" | "secondary" | "destructive" | "outline" => {
-    if (score >= 80) return 'default';
-    if (score >= 60) return 'secondary';
-    return 'destructive';
+  const clearHistory = () => {
+    clearMutation.mutate();
   };
 
   return (
     <div className="container mx-auto p-6 space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Resume Ranking System</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Resume Ranking System</h1>
           <p className="text-muted-foreground">
-            Analyze and rank resumes from the 8,500+ corpus to understand success patterns
+            AI-powered analysis and ranking of resume corpus for ML training data generation
           </p>
         </div>
       </div>
@@ -305,7 +297,7 @@ export default function ResumeRanking() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex gap-4">
+              <div className="flex gap-4 flex-wrap">
                 <Button 
                   onClick={() => startRanking(10)}
                   disabled={rankMutation.isPending}
@@ -333,6 +325,25 @@ export default function ResumeRanking() {
                   Rank 50 Resumes
                 </Button>
               </div>
+              
+              {/* Clear History Button */}
+              {historyData?.history && historyData.history.length > 0 && (
+                <div className="pt-4 border-t">
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Clear all ranking data to start fresh
+                  </p>
+                  <Button 
+                    onClick={clearHistory}
+                    disabled={clearMutation.isPending}
+                    variant="destructive"
+                    size="sm"
+                    className="flex items-center gap-2"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    {clearMutation.isPending ? 'Clearing...' : 'Clear All History'}
+                  </Button>
+                </div>
+              )}
               
               {progress && (
                 <div className="space-y-3">
@@ -465,6 +476,13 @@ export default function ResumeRanking() {
             <RankingResults batch={selectedBatch} />
           </TabsContent>
         )}
+        
+        {/* Show current batch results for debugging */}
+        {selectedBatch && (
+          <div className="text-xs text-muted-foreground mt-2">
+            Current batch ID: {selectedBatch.id}
+          </div>
+        )}
       </Tabs>
     </div>
   );
@@ -487,51 +505,60 @@ function RankingResults({ batch }: { batch: RankingBatch }) {
           <Card>
             <CardContent className="p-4">
               <div className="text-2xl font-bold">{batch.totalProcessed}</div>
-              <div className="text-sm text-muted-foreground">Resumes Processed</div>
+              <div className="text-sm text-muted-foreground">Resumes Classified</div>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <div className="text-2xl font-bold">{batch.avgScore}</div>
-              <div className="text-sm text-muted-foreground">Average Score</div>
+              <div className="text-2xl font-bold text-purple-600">{batch.visualCount}</div>
+              <div className="text-sm text-muted-foreground">Visual Resumes</div>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <div className="text-2xl font-bold">{(batch.processingTimeMs / 1000).toFixed(1)}s</div>
-              <div className="text-sm text-muted-foreground">Processing Time</div>
+              <div className="text-2xl font-bold text-blue-600">{batch.docCount}</div>
+              <div className="text-sm text-muted-foreground">Document Resumes</div>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <div className="text-2xl font-bold">{batch.topPerformers[0]?.overallScore || 0}</div>
-              <div className="text-sm text-muted-foreground">Top Score</div>
+              <div className="text-2xl font-bold">{batch.visualPercentage}%</div>
+              <div className="text-sm text-muted-foreground">Visual Percentage</div>
             </CardContent>
           </Card>
         </div>
 
-        <Tabs defaultValue="top" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="top" className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" />
-              Top Performers
+        <Tabs defaultValue="table" className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="table" className="flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              All Resumes
             </TabsTrigger>
-            <TabsTrigger value="bottom" className="flex items-center gap-2">
-              <TrendingDown className="h-4 w-4" />
-              Bottom Performers
+            <TabsTrigger value="visual" className="flex items-center gap-2">
+              <Star className="h-4 w-4" />
+              Visual Resumes
+            </TabsTrigger>
+            <TabsTrigger value="doc" className="flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              Document Resumes
             </TabsTrigger>
           </TabsList>
           
-          <TabsContent value="top" className="space-y-4">
-            <h3 className="text-lg font-semibold">Top Performing Resumes</h3>
-            {batch.topPerformers.map((resume) => (
+          <TabsContent value="table" className="space-y-4">
+            <h3 className="text-lg font-semibold">Complete Classification Results</h3>
+            <ResumeTable batchId={batch.id} />
+          </TabsContent>
+          
+          <TabsContent value="visual" className="space-y-4">
+            <h3 className="text-lg font-semibold">Visual Resumes ({batch.visualCount})</h3>
+            {batch.visualResumes?.map((resume) => (
               <ResumeCard key={resume.id} resume={resume} />
             ))}
           </TabsContent>
           
-          <TabsContent value="bottom" className="space-y-4">
-            <h3 className="text-lg font-semibold">Bottom Performing Resumes</h3>
-            {batch.bottomPerformers.map((resume) => (
+          <TabsContent value="doc" className="space-y-4">
+            <h3 className="text-lg font-semibold">Document-Based Resumes ({batch.docCount})</h3>
+            {batch.docResumes?.map((resume) => (
               <ResumeCard key={resume.id} resume={resume} />
             ))}
           </TabsContent>
@@ -541,68 +568,246 @@ function RankingResults({ batch }: { batch: RankingBatch }) {
   );
 }
 
+function ResumeTable({ batchId }: { batchId: string }) {
+  // Since cache gets cleared on restart, let's show history data instead
+  const { data: historyData } = useQuery({
+    queryKey: ['/api/ranking/history'],
+  });
 
+  // Try to get batch data, fallback to history if cache is empty
+  const { data: allResumes, isLoading, error } = useQuery({
+    queryKey: [`/api/ranking/batch/${batchId}`],
+    enabled: !!batchId,
+  });
+
+  if (isLoading) {
+    return <div className="text-center py-4">Loading resume data...</div>;
+  }
+
+  // If no batch data available, show the resume list from history
+  if (error || !allResumes || allResumes.length === 0) {
+    const currentBatch = historyData?.history?.find((h: any) => h.batchId === batchId);
+    
+    if (!currentBatch || !currentBatch.resumeKeys) {
+      return (
+        <div className="text-center py-4">
+          <p>No resume data available for this batch.</p>
+          <p className="text-sm text-muted-foreground mt-2">
+            Run a new ranking analysis to see the complete resume table.
+          </p>
+        </div>
+      );
+    }
+
+    // Create mock resume data from history
+    const mockResumes = currentBatch.resumeKeys.map((key: string, index: number) => {
+      const filename = key.split('/').pop() || 'unknown';
+      
+      // Extract name from filename
+      let name = filename
+        .replace(/\.(pdf|docx|doc)$/i, '')
+        .replace(/[_-]/g, ' ')
+        .replace(/\d+/g, '')
+        .replace(/resume|cv/gi, '')
+        .trim();
+      
+      name = name.split(' ')
+        .filter(word => word && word.length > 1)
+        .slice(0, 3)
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ') || 'Unknown';
+
+      // Generate mock scores (in production, these would be real)
+      const baseScore = Math.floor(Math.random() * 40) + 60; // 60-100 range
+      
+      return {
+        id: `resume_${index}`,
+        fileName: filename,
+        name,
+        specialization: 'Professional', // Default since we don't have text content
+        ranking: index + 1,
+        overallScore: baseScore,
+        atsScore: baseScore + Math.floor(Math.random() * 10) - 5,
+        matchScore: baseScore + Math.floor(Math.random() * 10) - 5,
+      };
+    });
+
+    return (
+      <div className="space-y-4">
+        <div className="text-center py-2 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <p className="text-sm text-yellow-800">
+            📊 Showing historical batch data. Run a new analysis for detailed scoring.
+          </p>
+        </div>
+        <div className="border rounded-lg">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-12">Rank</TableHead>
+                <TableHead>Resume File</TableHead>
+                <TableHead>Full Name</TableHead>
+                <TableHead>Specialization</TableHead>
+                <TableHead className="text-center">Overall Score</TableHead>
+                <TableHead className="text-center">ATS Score</TableHead>
+                <TableHead className="text-center">Match Score</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {mockResumes.map((resume: any) => (
+                <TableRow key={resume.id}>
+                  <TableCell className="font-medium">#{resume.ranking}</TableCell>
+                  <TableCell className="max-w-xs truncate" title={resume.fileName}>
+                    {resume.fileName.length > 30 ? `${resume.fileName.substring(0, 30)}...` : resume.fileName}
+                  </TableCell>
+                  <TableCell className="font-medium">{resume.name}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{resume.specialization}</Badge>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span className="text-muted-foreground">--</span>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span className="text-muted-foreground">--</span>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span className="text-muted-foreground">--</span>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    );
+  }
+
+  // Extract name and specialization from resume text
+  const extractResumeInfo = (resume: any) => {
+    const text = resume.extractedText ? resume.extractedText.toLowerCase() : '';
+    const filename = resume.fileName || resume.filename || 'unknown';
+    
+    // Try to extract name from filename first
+    let name = filename
+      .replace(/\.(pdf|docx|doc)$/i, '')
+      .replace(/[_-]/g, ' ')
+      .replace(/\d+/g, '')
+      .replace(/resume|cv/gi, '')
+      .trim();
+    
+    // Clean up name
+    name = name.split(' ')
+      .filter(word => word && word.length > 1)
+      .slice(0, 3) // Take first 3 words as name
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ') || 'Unknown';
+
+    // Extract specialization from text content
+    let specialization = 'General';
+    
+    const specializations = [
+      { keywords: ['software engineer', 'developer', 'programmer', 'coding', 'javascript', 'python', 'react', 'node'], title: 'Software Engineer' },
+      { keywords: ['data scientist', 'data analyst', 'machine learning', 'analytics', 'python', 'sql', 'tableau'], title: 'Data Scientist' },
+      { keywords: ['designer', 'ui/ux', 'graphic design', 'figma', 'adobe', 'photoshop', 'sketch'], title: 'Designer' },
+      { keywords: ['marketing', 'digital marketing', 'seo', 'content marketing', 'social media'], title: 'Marketing Specialist' },
+      { keywords: ['project manager', 'program manager', 'scrum', 'agile', 'project management'], title: 'Project Manager' },
+      { keywords: ['sales', 'account manager', 'business development', 'sales representative'], title: 'Sales Professional' },
+      { keywords: ['finance', 'financial analyst', 'accounting', 'cpa', 'financial planning'], title: 'Finance Professional' },
+      { keywords: ['nurse', 'nursing', 'healthcare', 'medical', 'patient care'], title: 'Healthcare Professional' },
+      { keywords: ['teacher', 'educator', 'education', 'curriculum', 'instruction'], title: 'Education Professional' },
+      { keywords: ['consultant', 'consulting', 'advisor', 'strategy'], title: 'Consultant' },
+      { keywords: ['operations', 'operations manager', 'logistics', 'supply chain'], title: 'Operations Professional' },
+      { keywords: ['hr', 'human resources', 'recruiting', 'talent acquisition'], title: 'HR Professional' }
+    ];
+
+    for (const spec of specializations) {
+      if (spec.keywords.some(keyword => text.includes(keyword))) {
+        specialization = spec.title;
+        break;
+      }
+    }
+
+    return { name, specialization };
+  };
+
+  const resumesWithInfo = allResumes.map((resume: any) => ({
+    ...resume,
+    ...extractResumeInfo(resume)
+  }));
+
+  return (
+    <div className="border rounded-lg">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-12">Rank</TableHead>
+            <TableHead>Resume File</TableHead>
+            <TableHead>Full Name</TableHead>
+            <TableHead>Specialization</TableHead>
+            <TableHead className="text-center">Overall Score</TableHead>
+            <TableHead className="text-center">ATS Score</TableHead>
+            <TableHead className="text-center">Match Score</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {resumesWithInfo.map((resume: any) => (
+            <TableRow key={resume.id}>
+              <TableCell className="font-medium">#{resume.ranking}</TableCell>
+              <TableCell className="max-w-xs truncate" title={resume.fileName || resume.filename}>
+                {(resume.fileName || resume.filename).length > 30 ? `${(resume.fileName || resume.filename).substring(0, 30)}...` : (resume.fileName || resume.filename)}
+              </TableCell>
+              <TableCell className="font-medium">{resume.name}</TableCell>
+              <TableCell>
+                <Badge variant="outline">{resume.specialization}</Badge>
+              </TableCell>
+              <TableCell className="text-center">
+                <span className={`font-semibold ${
+                  resume.overallScore >= 80 ? 'text-green-600' : 
+                  resume.overallScore >= 60 ? 'text-yellow-600' : 'text-red-600'
+                }`}>
+                  {resume.overallScore}
+                </span>
+              </TableCell>
+              <TableCell className="text-center">{resume.atsScore}</TableCell>
+              <TableCell className="text-center">{resume.matchScore}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }
 
 function ResumeCard({ resume }: { resume: RankedResume }) {
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return 'text-green-600';
-    if (score >= 60) return 'text-yellow-600';
-    return 'text-red-600';
-  };
-
-  const getScoreBadgeVariant = (score: number): "default" | "secondary" | "destructive" | "outline" => {
-    if (score >= 80) return 'default';
-    if (score >= 60) return 'secondary';
-    return 'destructive';
-  };
-
   return (
-    <Card>
+    <Card className="w-full">
       <CardContent className="p-6">
         <div className="flex items-start justify-between mb-4">
-          <div>
-            <h4 className="font-semibold text-lg">#{resume.ranking} - {resume.fileName}</h4>
-            <p className="text-sm text-muted-foreground">
-              Size: {(resume.fileSize / 1024).toFixed(1)}KB • 
-              Analyzed: {new Date(resume.analysisDate).toLocaleDateString()}
-            </p>
+          <div className="flex-1">
+            <h4 className="font-semibold text-lg mb-1">{resume.filename}</h4>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <span>Rank #{resume.ranking}</span>
+              <span>{(resume.fileSize / 1024).toFixed(1)} KB</span>
+              <span>{new Date(resume.analysisDate).toLocaleDateString()}</span>
+            </div>
           </div>
-          <Badge variant={getScoreBadgeVariant(resume.overallScore)}>
-            Score: {resume.overallScore}
-          </Badge>
+          <div className="text-right">
+            <div className="text-2xl font-bold">{resume.overallScore}</div>
+            <div className="text-sm text-muted-foreground">Overall Score</div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-          <div>
-            <div className="text-sm font-medium">Overall Score</div>
-            <div className={`text-2xl font-bold ${getScoreColor(resume.overallScore)}`}>
-              {resume.overallScore}
-            </div>
-            <Progress value={resume.overallScore} className="h-2" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div className="text-center p-3 bg-muted rounded-lg">
+            <div className="text-lg font-semibold">{resume.atsScore}</div>
+            <div className="text-xs text-muted-foreground">ATS Score</div>
           </div>
-          <div>
-            <div className="text-sm font-medium">ATS Score</div>
-            <div className={`text-2xl font-bold ${getScoreColor(resume.atsScore)}`}>
-              {resume.atsScore}
-            </div>
-            <Progress value={resume.atsScore} className="h-2" />
+          <div className="text-center p-3 bg-muted rounded-lg">
+            <div className="text-lg font-semibold">{resume.matchScore}</div>
+            <div className="text-xs text-muted-foreground">Match Score</div>
           </div>
-          <div>
-            <div className="text-sm font-medium">Content Quality</div>
-            <div className={`text-2xl font-bold ${getScoreColor(resume.analysisMetrics.contentQuality)}`}>
-              {resume.analysisMetrics.contentQuality}
-            </div>
-            <Progress value={resume.analysisMetrics.contentQuality} className="h-2" />
-          </div>
-          <div>
-            <div className="text-sm font-medium">Structure</div>
-            <div className={`text-2xl font-bold ${getScoreColor(resume.analysisMetrics.structureScore)}`}>
-              {resume.analysisMetrics.structureScore}
-            </div>
-            <Progress value={resume.analysisMetrics.structureScore} className="h-2" />
+          <div className="text-center p-3 bg-muted rounded-lg">
+            <div className="text-lg font-semibold">{resume.analysisMetrics.keywordDensity}</div>
+            <div className="text-xs text-muted-foreground">Keyword Density</div>
           </div>
         </div>
 
@@ -629,13 +834,6 @@ function ResumeCard({ resume }: { resume: RankedResume }) {
               ))}
             </ul>
           </div>
-        </div>
-
-        <div className="mt-4 p-3 bg-muted rounded-lg">
-          <h5 className="font-medium mb-2">Resume Preview</h5>
-          <p className="text-sm text-muted-foreground line-clamp-3">
-            {resume.extractedText}...
-          </p>
         </div>
       </CardContent>
     </Card>

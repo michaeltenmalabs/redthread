@@ -1,40 +1,36 @@
 import { s3Service } from './s3-service';
-import { parseResumeFile } from './resume-parser';
-import { analyzeResume } from './openai';
 import { rankingHistoryService, type RankingHistoryEntry } from './ranking-history-service';
 import * as fs from 'fs';
 import * as path from 'path';
+import { exec } from 'child_process';
+import { promisify } from 'util';
+
+const execAsync = promisify(exec);
 
 export interface RankedResume {
   id: string;
   fileName: string;
   s3Key: string;
-  overallScore: number;
-  atsScore: number;
-  matchScore: number;
+  classification: 'VISUAL' | 'DOC' | 'ERROR';
+  isVisual: boolean;
   ranking: number;
-  strengths: string[];
-  weaknesses: string[];
-  improvements: string[];
   analysisDate: Date;
   fileSize: number;
-  extractedText: string;
-  analysisMetrics: {
-    keywordDensity: number;
-    contentQuality: number;
-    structureScore: number;
-    achievementQuantification: number;
-  };
+  processedSuccessfully: boolean;
+  error?: string;
 }
 
 export interface RankingBatch {
   id: string;
   totalProcessed: number;
-  avgScore: number;
-  topPerformers: RankedResume[];
-  bottomPerformers: RankedResume[];
+  visualCount: number;
+  docCount: number;
+  errorCount: number;
+  visualPercentage: number;
   completedAt: Date;
   processingTimeMs: number;
+  visualResumes: RankedResume[];
+  docResumes: RankedResume[];
 }
 
 class ResumeRankingService {
@@ -49,11 +45,11 @@ class ResumeRankingService {
   }
 
   /**
-   * Rank a sample of resumes from S3
+   * Classify visual resumes from S3 using Python script
    */
   async rankResumesSample(sampleSize: number = 10): Promise<RankingBatch> {
     const startTime = Date.now();
-    console.log(`Starting ranking analysis for ${sampleSize} resumes...`);
+    console.log(`Starting visual classification for ${sampleSize} resumes...`);
     
     try {
       // Get resume files from S3
@@ -77,12 +73,12 @@ class ResumeRankingService {
       const batchId = `batch_${Date.now()}`;
       rankingHistoryService.startProgressTracking(sample.length, batchId);
 
-      const rankedResumes: RankedResume[] = [];
+      const classifiedResumes: RankedResume[] = [];
 
       // Process each resume
       for (let i = 0; i < sample.length; i++) {
         const file = sample[i];
-        console.log(`Processing resume ${i + 1}/${sample.length}: ${file.key}`);
+        console.log(`Classifying resume ${i + 1}/${sample.length}: ${file.key}`);
         
         // Update progress
         rankingHistoryService.updateProgress({
@@ -95,7 +91,7 @@ class ResumeRankingService {
         });
         
         try {
-          // Download and parse resume
+          // Download resume from S3
           const buffer = await s3Service.downloadResumeFile(file.key);
           const tempPath = path.join(process.cwd(), 'uploads', `temp_${Date.now()}_${path.basename(file.key)}`);
           
@@ -107,89 +103,99 @@ class ResumeRankingService {
           
           fs.writeFileSync(tempPath, buffer);
           
-          // Update progress - parsing
-          rankingHistoryService.updateProgress({
-            stage: 'parsing',
-            message: `Parsing resume ${i + 1}/${sample.length}: ${path.basename(file.key)}`,
-            elapsedTimeMs: Date.now() - startTime
-          });
-          
-          // Parse resume content
-          const parsed = await parseResumeFile(tempPath, file.key);
-          
           // Update progress - analyzing
           rankingHistoryService.updateProgress({
             stage: 'analyzing',
-            message: `Analyzing resume ${i + 1}/${sample.length}: ${path.basename(file.key)}`,
+            message: `Classifying resume ${i + 1}/${sample.length}: ${path.basename(file.key)}`,
             elapsedTimeMs: Date.now() - startTime
           });
           
-          // Analyze resume using existing logic
-          const analysis = await analyzeResume(parsed.text);
+          // Run Python visual classification script
+          const pythonScript = path.join(process.cwd(), 'server', 'python-scripts', 'visual_classifier.py');
+          const command = `python3 "${pythonScript}" "${tempPath}"`;
           
-          // Create ranked resume object
-          const rankedResume: RankedResume = {
+          const { stdout, stderr } = await execAsync(command);
+          
+          if (stderr) {
+            console.warn(`Python script warning for ${file.key}:`, stderr);
+          }
+          
+          // Parse Python script output
+          const classificationResult = JSON.parse(stdout.trim());
+          
+          // Create classified resume object
+          const classifiedResume: RankedResume = {
             id: `resume_${Date.now()}_${i}`,
             fileName: path.basename(file.key),
             s3Key: file.key,
-            overallScore: analysis.overallScore,
-            atsScore: analysis.atsScore,
-            matchScore: analysis.matchScore,
-            ranking: 0, // Will be set after sorting
-            strengths: Array.isArray(analysis.strengths) ? analysis.strengths.map(s => typeof s === 'string' ? s : s.title || s.description) : [],
-            weaknesses: Array.isArray(analysis.weaknesses) ? analysis.weaknesses.map(w => typeof w === 'string' ? w : w.title || w.description) : [],
-            improvements: Array.isArray(analysis.improvements) ? analysis.improvements.map(i => typeof i === 'string' ? i : i.title || i.description) : [],
+            classification: classificationResult.classification,
+            isVisual: classificationResult.is_visual,
+            ranking: i + 1, // Simple sequential ranking for now
             analysisDate: new Date(),
-            fileSize: file.size,
-            extractedText: parsed.text.substring(0, 1000), // First 1000 chars for preview
-            analysisMetrics: {
-              keywordDensity: this.calculateKeywordDensity(parsed.text),
-              contentQuality: this.assessContentQuality(parsed.text),
-              structureScore: this.assessStructure(parsed.text),
-              achievementQuantification: this.assessAchievementQuantification(parsed.text)
-            }
+            fileSize: classificationResult.file_size || file.size,
+            processedSuccessfully: classificationResult.processed_successfully,
+            error: classificationResult.error
           };
 
-          rankedResumes.push(rankedResume);
+          classifiedResumes.push(classifiedResume);
           
           // Clean up temp file
           fs.unlinkSync(tempPath);
           
         } catch (error) {
-          console.error(`Failed to process resume ${file.key}:`, error);
+          console.error(`Failed to classify resume ${file.key}:`, error);
+          
+          // Create error entry
+          const errorResume: RankedResume = {
+            id: `resume_${Date.now()}_${i}_error`,
+            fileName: path.basename(file.key),
+            s3Key: file.key,
+            classification: 'ERROR',
+            isVisual: false,
+            ranking: i + 1,
+            analysisDate: new Date(),
+            fileSize: file.size,
+            processedSuccessfully: false,
+            error: error instanceof Error ? error.message : String(error)
+          };
+          
+          classifiedResumes.push(errorResume);
         }
       }
 
-      // Sort by overall score and assign rankings
-      rankedResumes.sort((a, b) => b.overallScore - a.overallScore);
-      rankedResumes.forEach((resume, index) => {
-        resume.ranking = index + 1;
-      });
+      // Separate by classification type
+      const visualResumes = classifiedResumes.filter(r => r.classification === 'VISUAL');
+      const docResumes = classifiedResumes.filter(r => r.classification === 'DOC');
+      const errorResumes = classifiedResumes.filter(r => r.classification === 'ERROR');
 
-      // Calculate batch statistics
-      const avgScore = rankedResumes.reduce((sum, r) => sum + r.overallScore, 0) / rankedResumes.length;
-      const topPerformers = rankedResumes.slice(0, 3);
-      const bottomPerformers = rankedResumes.slice(-3);
+      // Calculate statistics
+      const visualCount = visualResumes.length;
+      const docCount = docResumes.length;
+      const errorCount = errorResumes.length;
+      const visualPercentage = Math.round((visualCount / classifiedResumes.length) * 100);
 
       const batch: RankingBatch = {
         id: batchId,
-        totalProcessed: rankedResumes.length,
-        avgScore: Math.round(avgScore * 10) / 10,
-        topPerformers,
-        bottomPerformers,
+        totalProcessed: classifiedResumes.length,
+        visualCount,
+        docCount,
+        errorCount,
+        visualPercentage,
         completedAt: new Date(),
-        processingTimeMs: Date.now() - startTime
+        processingTimeMs: Date.now() - startTime,
+        visualResumes,
+        docResumes
       };
 
       // Update final progress
       rankingHistoryService.updateProgress({
         stage: 'completed',
-        message: `Completed analysis of ${rankedResumes.length} resumes. Average score: ${batch.avgScore}`,
+        message: `Completed classification of ${classifiedResumes.length} resumes. ${visualCount} Visual, ${docCount} Document-based`,
         elapsedTimeMs: batch.processingTimeMs
       });
 
       // Cache results
-      this.rankingCache.set(batch.id, rankedResumes);
+      this.rankingCache.set(batch.id, classifiedResumes);
       
       // Add to history
       const historyEntry: RankingHistoryEntry = {
@@ -198,22 +204,21 @@ class ResumeRankingService {
         startTime: new Date(startTime),
         completionTime: batch.completedAt,
         sampleSize: sample.length,
-        avgScore: batch.avgScore,
-        topScore: topPerformers[0]?.overallScore || 0,
+        avgScore: visualPercentage, // Using visual percentage as the "score"
+        topScore: visualPercentage,
         processingTimeMs: batch.processingTimeMs
       };
       
       rankingHistoryService.addRankingEntry(historyEntry);
       
-      console.log(`Ranking completed in ${batch.processingTimeMs}ms`);
-      console.log(`Average score: ${batch.avgScore}`);
-      console.log(`Top performer: ${topPerformers[0]?.fileName} (${topPerformers[0]?.overallScore})`);
+      console.log(`Classification completed in ${batch.processingTimeMs}ms`);
+      console.log(`Results: ${visualCount} Visual (${visualPercentage}%), ${docCount} Document-based`);
       
       return batch;
 
     } catch (error) {
-      console.error('Error in resume ranking:', error);
-      throw new Error(`Failed to rank resumes: ${error}`);
+      console.error('Error in resume classification:', error);
+      throw new Error(`Failed to classify resumes: ${error}`);
     }
   }
 
@@ -242,74 +247,7 @@ class ResumeRankingService {
     };
   }
 
-  private calculateKeywordDensity(text: string): number {
-    const commonKeywords = [
-      'experience', 'management', 'development', 'leadership', 'technical',
-      'project', 'team', 'strategy', 'analysis', 'implementation'
-    ];
-    
-    const words = text.toLowerCase().split(/\W+/);
-    const keywordCount = words.filter(word => commonKeywords.includes(word)).length;
-    return Math.round((keywordCount / words.length) * 100 * 10) / 10;
-  }
 
-  private assessContentQuality(text: string): number {
-    let score = 50; // Base score
-    
-    // Check for quantified achievements
-    const numberRegex = /\d+%|\$[\d,]+|\d+\+/g;
-    const quantifications = (text.match(numberRegex) || []).length;
-    score += Math.min(quantifications * 5, 25);
-    
-    // Check for action verbs
-    const actionVerbs = ['developed', 'implemented', 'managed', 'led', 'created', 'improved'];
-    const actionVerbCount = actionVerbs.filter(verb => text.toLowerCase().includes(verb)).length;
-    score += Math.min(actionVerbCount * 3, 15);
-    
-    // Penalize for excessive repetition
-    const words = text.toLowerCase().split(/\W+/);
-    const uniqueWords = new Set(words).size;
-    const repetitionRatio = uniqueWords / words.length;
-    if (repetitionRatio < 0.3) score -= 10;
-    
-    return Math.max(0, Math.min(100, score));
-  }
-
-  private assessStructure(text: string): number {
-    let score = 0;
-    
-    // Check for common sections
-    const sections = ['experience', 'education', 'skills', 'summary'];
-    sections.forEach(section => {
-      if (text.toLowerCase().includes(section)) score += 20;
-    });
-    
-    // Check for proper formatting indicators
-    if (text.includes('\n') || text.includes('•') || text.includes('-')) {
-      score += 20;
-    }
-    
-    return Math.min(100, score);
-  }
-
-  private assessAchievementQuantification(text: string): number {
-    const quantificationPatterns = [
-      /increased.*by \d+%/gi,
-      /reduced.*by \d+%/gi,
-      /saved \$[\d,]+/gi,
-      /generated \$[\d,]+/gi,
-      /managed.*\d+ people/gi,
-      /\d+ years? of experience/gi
-    ];
-    
-    let score = 0;
-    quantificationPatterns.forEach(pattern => {
-      const matches = (text.match(pattern) || []).length;
-      score += matches * 10;
-    });
-    
-    return Math.min(100, score);
-  }
 
   /**
    * Clear all ranking cache data
