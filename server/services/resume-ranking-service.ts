@@ -14,6 +14,7 @@ export interface RankedResume {
   classification: 'VISUAL' | 'DOC' | 'ERROR';
   isVisual: boolean;
   textBoxCount: number;
+  pageCount: number;
   ranking: number;
   analysisDate: Date;
   fileSize: number;
@@ -124,14 +125,22 @@ class ResumeRankingService {
           // Parse Python script output
           const classificationResult = JSON.parse(stdout.trim());
           
-          // Count text boxes for PDF files
+          // Count text boxes and pages for PDF files
           let textBoxCount = 0;
+          let pageCount = 0;
           if (path.extname(file.key).toLowerCase() === '.pdf') {
             try {
               textBoxCount = await this.countTextBoxes(tempPath);
             } catch (error) {
               console.warn(`Failed to count text boxes for ${file.key}:`, error);
               textBoxCount = -1;
+            }
+            
+            try {
+              pageCount = await this.countPages(tempPath);
+            } catch (error) {
+              console.warn(`Failed to count pages for ${file.key}:`, error);
+              pageCount = -1;
             }
           }
           
@@ -143,6 +152,7 @@ class ResumeRankingService {
             classification: classificationResult.classification,
             isVisual: classificationResult.is_visual,
             textBoxCount,
+            pageCount,
             ranking: i + 1, // Simple sequential ranking for now
             analysisDate: new Date(),
             fileSize: classificationResult.file_size || file.size,
@@ -166,6 +176,7 @@ class ResumeRankingService {
             classification: 'ERROR',
             isVisual: false,
             textBoxCount: -1,
+            pageCount: -1,
             ranking: i + 1,
             analysisDate: new Date(),
             fileSize: file.size,
@@ -286,6 +297,33 @@ class ResumeRankingService {
       }
     } catch (error) {
       console.error('Error counting text boxes:', error);
+      return -1;
+    }
+  }
+
+  /**
+   * Count pages in a PDF file using pdf2image
+   */
+  private async countPages(pdfPath: string): Promise<number> {
+    try {
+      const pythonScript = path.join(process.cwd(), 'server', 'python-scripts', 'page_counter.py');
+      const command = `python3 "${pythonScript}" "${pdfPath}"`;
+      
+      const { stdout, stderr } = await execAsync(command);
+      
+      if (stderr) {
+        console.warn(`Page counter warning:`, stderr);
+      }
+      
+      const result = JSON.parse(stdout.trim());
+      
+      if (result.success) {
+        return result.pageCount;
+      } else {
+        throw new Error(result.error || 'Failed to count pages');
+      }
+    } catch (error) {
+      console.error('Error counting pages:', error);
       return -1;
     }
   }
