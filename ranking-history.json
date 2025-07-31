@@ -12,5 +12,19 @@
     "avgScore": 0,
     "topScore": 0,
     "processingTimeMs": 2835
+  },
+  {
+    "batchId": "batch_1753932522743",
+    "resumeKeys": [
+      "resumes/1720647470096-JyotiBhargave__20250721T215241.pdf",
+      "resumes/1715245842074-ShaunIyerResume__20250721T185343.pdf",
+      "resumes/1717225652100-Resume03.02__20250721T185849.pdf"
+    ],
+    "startTime": "2025-07-31T03:28:42.212Z",
+    "completionTime": "2025-07-31T03:28:44.821Z",
+    "sampleSize": 3,
+    "avgScore": 0,
+    "topScore": 0,
+    "processingTimeMs": 2609
   }
 ]

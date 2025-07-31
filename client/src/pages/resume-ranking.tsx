@@ -77,6 +77,10 @@ export default function ResumeRanking() {
     refetchInterval: 2000,
   });
 
+  const { data: s3Data } = useQuery({
+    queryKey: ['/api/s3/resume-count'],
+  });
+
   const progress = historyData?.currentProgress as ProcessingProgress | null;
 
   const classifyMutation = useMutation({
@@ -161,10 +165,14 @@ export default function ResumeRanking() {
       </div>
 
       <Tabs defaultValue="classify" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="classify" className="flex items-center gap-2">
             <Play className="h-4 w-4" />
             Classify
+          </TabsTrigger>
+          <TabsTrigger value="results" className="flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            Results
           </TabsTrigger>
           <TabsTrigger value="console" className="flex items-center gap-2">
             <Terminal className="h-4 w-4" />
@@ -186,6 +194,12 @@ export default function ResumeRanking() {
               </CardTitle>
               <CardDescription>
                 Run visual classification analysis on random sample of resumes
+                {s3Data && (
+                  <span className="block mt-2 text-sm text-green-600">
+                    📊 {s3Data.total.toLocaleString()} total resumes available 
+                    ({s3Data.breakdown.pdf.toLocaleString()} PDFs, {s3Data.breakdown.docx.toLocaleString()} DOCX, {s3Data.breakdown.doc.toLocaleString()} DOC)
+                  </span>
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -248,7 +262,7 @@ export default function ResumeRanking() {
                   </div>
                   <Progress 
                     value={(progress.currentResume / progress.totalResumes) * 100} 
-                    className="w-full" 
+                    className="w-full [&>div]:bg-green-500"
                   />
                   <div className="text-sm text-muted-foreground">
                     {progress.stage === 'downloading' && '📥'} 
@@ -258,6 +272,36 @@ export default function ResumeRanking() {
                     {progress.stage === 'error' && '❌'} 
                     {progress.message}
                   </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Results Tab */}
+        <TabsContent value="results">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Classification Results
+              </CardTitle>
+              <CardDescription>
+                View detailed analysis results from completed classifications
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {historyData?.history && historyData.history.length > 0 ? (
+                <ClassificationResults 
+                  batches={historyData.history}
+                  selectedBatch={selectedBatch}
+                  onBatchSelect={setSelectedBatch}
+                />
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>No classification results yet.</p>
+                  <p className="text-sm">Run a classification analysis to see results here.</p>
                 </div>
               )}
             </CardContent>
