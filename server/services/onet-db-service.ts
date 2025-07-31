@@ -120,14 +120,20 @@ export class ONetDatabaseService {
 
       const tables: TableInfo[] = [];
 
-      for (const tableRow of tablesResult) {
+      // Handle different Drizzle response formats
+      const tableRows = Array.isArray(tablesResult) ? tablesResult : [];
+
+      for (const tableRow of tableRows) {
         const tableName = (tableRow as any).table_name as string;
+        
+        if (!tableName) continue;
         
         // Get row count (skip if table doesn't exist yet)
         let rowCount = 0;
         try {
           const countResult = await db.execute(sql.raw(`SELECT COUNT(*) as count FROM "${tableName}"`));
-          rowCount = parseInt((countResult[0] as any).count) || 0;
+          const countRows = Array.isArray(countResult) ? countResult : (countResult as any).rows || [];
+          rowCount = parseInt((countRows[0] as any)?.count || '0') || 0;
         } catch (error) {
           console.warn(`Could not count rows for table ${tableName}:`, error);
         }
@@ -141,7 +147,8 @@ export class ONetDatabaseService {
           ORDER BY ordinal_position
         `);
         
-        const columns = columnsResult.map(row => (row as any).column_name as string);
+        const columnRows = Array.isArray(columnsResult) ? columnsResult : (columnsResult as any).rows || [];
+        const columns = columnRows.map(row => (row as any).column_name as string);
 
         tables.push({
           table_name: tableName,
@@ -197,7 +204,8 @@ export class ONetDatabaseService {
         ORDER BY ordinal_position
       `);
       
-      const columns = columnsResult.map(row => (row as any).column_name as string);
+      const columnRows = Array.isArray(columnsResult) ? columnsResult : (columnsResult as any).rows || [];
+      const columns = columnRows.map(row => (row as any).column_name as string);
 
       // Build WHERE clause
       let whereClause = '';
@@ -227,7 +235,8 @@ export class ONetDatabaseService {
       // Get total count
       const countQuery = `SELECT COUNT(*) as count FROM "${tableName}" ${whereClause}`;
       const countResult = await db.execute(sql.raw(countQuery));
-      const totalCount = parseInt((countResult[0] as any).count) || 0;
+      const countRows = Array.isArray(countResult) ? countResult : (countResult as any).rows || [];
+      const totalCount = parseInt((countRows[0] as any)?.count || '0') || 0;
 
       // Get paginated data
       const offset = (page - 1) * pageSize;
@@ -240,9 +249,10 @@ export class ONetDatabaseService {
       `;
 
       const dataResult = await db.execute(sql.raw(dataQuery));
+      const dataRows = Array.isArray(dataResult) ? dataResult : (dataResult as any).rows || [];
 
       // Convert result to array format for frontend compatibility
-      const rows = dataResult.map(row => 
+      const rows = dataRows.map(row => 
         columns.map(col => (row as any)[col])
       );
 
