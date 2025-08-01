@@ -734,7 +734,6 @@ function ClassificationTable({ batchId }: { batchId: string }) {
             <TableHead className="w-12">Rank</TableHead>
             <TableHead>Resume File</TableHead>
             <TableHead className="text-center">Classification</TableHead>
-            <TableHead className="text-center">Visual Type</TableHead>
             <TableHead className="text-center">Text Boxes</TableHead>
             <TableHead className="text-center">Pages</TableHead>
             <TableHead className="text-center">Words</TableHead>
@@ -774,11 +773,6 @@ function ClassificationTable({ batchId }: { batchId: string }) {
                 >
                   {resume.classification}
                 </Badge>
-              </TableCell>
-              <TableCell className="text-center">
-                <span className={`font-medium ${resume.isVisual ? 'text-purple-600' : 'text-blue-600'}`}>
-                  {resume.isVisual ? 'Visual' : 'Document'}
-                </span>
               </TableCell>
               <TableCell className="text-center">
                 <span className="font-mono text-sm">
