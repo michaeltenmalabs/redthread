@@ -1,16 +1,1 @@
-[
-  {
-    "batchId": "batch_1754017577996",
-    "resumeKeys": [
-      "resumes/1718205611552-NithinMarketingCoodinatorResume__20250721T214851.pdf",
-      "resumes/1720698483026-Lori20Fitzsimmons20202320Resume202__20250721T212608.pdf",
-      "resumes/1720717519721-CSRResume__20250721T211335.pdf"
-    ],
-    "startTime": "2025-08-01T03:06:17.576Z",
-    "completionTime": "2025-08-01T03:06:24.174Z",
-    "sampleSize": 3,
-    "avgScore": 100,
-    "topScore": 100,
-    "processingTimeMs": 6598
-  }
-]
+[]

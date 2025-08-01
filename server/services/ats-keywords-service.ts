@@ -1,6 +1,6 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
-import { parse } from 'csv-parse/sync';
+import { db } from '../db';
+import { atsKeywords } from '../../shared/schema';
+import { migrateATSKeywordsToDatabase } from './ats-keywords-migration';
 
 export interface KeywordAnalysisResult {
   exactMatches: Record<string, number>;
@@ -15,54 +15,70 @@ export interface KeywordAnalysisResult {
 
 export class ATSKeywordsService {
   private keywords: Map<string, string[]> = new Map();
+  private isLoaded = false;
   
   constructor() {
-    this.loadKeywords();
+    this.initializeKeywords();
   }
   
-  private loadKeywords() {
+  private async initializeKeywords() {
     try {
-      // Load CSV from attached assets
-      const csvPath = join(process.cwd(), 'attached_assets', 'ATS Keywords - Values Only_1754014364258.csv');
-      const csvContent = readFileSync(csvPath, 'utf8');
+      // Run migration if needed
+      await migrateATSKeywordsToDatabase();
       
-      const records = parse(csvContent, {
-        columns: true,
-        skip_empty_lines: true,
-        trim: true,
-      });
+      // Load keywords from database
+      await this.loadKeywordsFromDatabase();
+      
+    } catch (error) {
+      console.error('Error initializing ATS keywords:', error);
+      throw new Error('Failed to initialize ATS keywords database');
+    }
+  }
+  
+  private async loadKeywordsFromDatabase() {
+    try {
+      console.log('Loading ATS keywords from database...');
+      
+      const records = await db.select().from(atsKeywords);
       
       // Initialize categories
       const categories = ['Technology Skills', 'Skills', 'Knowledge', 'Abilities'];
+      
       categories.forEach(category => {
         this.keywords.set(category, []);
       });
       
-      // Process each row and collect keywords by category
+      // Process each record and group by category
       records.forEach((record: any) => {
-        categories.forEach(category => {
-          const keyword = record[category];
-          if (keyword && keyword.trim()) {
-            const keywordArray = this.keywords.get(category) || [];
-            keywordArray.push(keyword.trim());
-            this.keywords.set(category, keywordArray);
-          }
-        });
+        if (record.keyword && record.category && record.keyword.trim()) {
+          const keywordArray = this.keywords.get(record.category) || [];
+          keywordArray.push(record.keyword.trim());
+          this.keywords.set(record.category, keywordArray);
+        }
       });
       
-      console.log('ATS Keywords loaded successfully:');
+      this.isLoaded = true;
+      
+      console.log('ATS Keywords loaded successfully from database:');
       categories.forEach(category => {
         const count = this.keywords.get(category)?.length || 0;
         console.log(`- ${category}: ${count} keywords`);
       });
       
     } catch (error) {
-      console.error('Error loading ATS keywords:', error);
-      throw new Error('Failed to load ATS keywords database');
+      console.error('Error loading ATS keywords from database:', error);
+      throw new Error('Failed to load ATS keywords from database');
     }
   }
   
-  analyzeResume(resumeText: string): KeywordAnalysisResult {
+  private async ensureLoaded() {
+    if (!this.isLoaded) {
+      await this.loadKeywordsFromDatabase();
+    }
+  }
+  
+  async analyzeResume(resumeText: string): Promise<KeywordAnalysisResult> {
+    await this.ensureLoaded();
     const result: KeywordAnalysisResult = {
       exactMatches: {},
       smartMatches: {},

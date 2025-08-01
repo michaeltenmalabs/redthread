@@ -192,7 +192,7 @@ class ResumeRankingService {
                 console.log(`\n=== STARTING ATS KEYWORDS ANALYSIS FOR ${file.key} ===`);
                 console.log(`Available keyword categories: ${Array.from(atsKeywordsService.getKeywordCategories()).join(', ')}`);
                 
-                const keywordAnalysis = atsKeywordsService.analyzeResume(resumeText);
+                const keywordAnalysis = await atsKeywordsService.analyzeResume(resumeText);
                 atsKeywords = {
                   exactMatches: keywordAnalysis.exactMatches,
                   smartMatches: keywordAnalysis.smartMatches
