@@ -47,5 +47,19 @@
     "avgScore": 100,
     "topScore": 100,
     "processingTimeMs": 12212
+  },
+  {
+    "batchId": "batch_1754023096886",
+    "resumeKeys": [
+      "resumes/1720649964417-AmandaDann2024CV__20250721T223547.pdf",
+      "resumes/1715718687824-BackspaceIvy__20250721T211207.pdf",
+      "resumes/1720748754364-simranjeetKaur__20250721T215313.pdf"
+    ],
+    "startTime": "2025-08-01T04:38:16.283Z",
+    "completionTime": "2025-08-01T04:38:31.837Z",
+    "sampleSize": 3,
+    "avgScore": 67,
+    "topScore": 67,
+    "processingTimeMs": 15554
   }
 ]

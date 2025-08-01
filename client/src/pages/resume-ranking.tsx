@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { AlertCircle, TrendingUp, TrendingDown, Clock, FileText, Star, Terminal, History, Download, Play, Trash2 } from 'lucide-react';
+import { AlertCircle, TrendingUp, TrendingDown, Clock, FileText, Star, Terminal, History, Download, Play, Trash2, Save } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -146,7 +146,63 @@ export default function ResumeRanking() {
 
   const progress = historyData?.currentProgress as ProcessingProgress | null;
 
-  // CSV Export Function
+  // CSV Export Function for Results Table
+  const exportResultsToCSV = (resumes: ClassifiedResume[]) => {
+    const headers = [
+      'Rank',
+      'Resume File',
+      'Classification',
+      'Color Ratio (Color %)',
+      'Color Ratio (B&W %)',
+      'Text Boxes',
+      'Pages',
+      'Words',
+      'ATS Header',
+      'Font',
+      'ATS Exact Matches',
+      'ATS Smart Matches',
+      'File Size (KB)',
+      'Status'
+    ];
+
+    const csvData = resumes.map(resume => [
+      resume.ranking,
+      resume.fileName,
+      resume.classification,
+      (resume as any).colorRatio?.color_percentage || 'N/A',
+      (resume as any).colorRatio?.bw_percentage || 'N/A',
+      resume.textBoxCount >= 0 ? resume.textBoxCount : 'N/A',
+      resume.pageCount >= 0 ? resume.pageCount : 'N/A',
+      resume.wordCount >= 0 ? resume.wordCount : 'N/A',
+      Array.isArray(resume.atsHeader) ? resume.atsHeader.join('; ') : 'N/A',
+      resume.fontStatus || 'N/A',
+      resume.atsKeywords?.exactMatches ? Object.entries(resume.atsKeywords.exactMatches).map(([k, v]) => `${v} ${k}`).join(', ') : 'No data',
+      resume.atsKeywords?.smartMatches ? Object.entries(resume.atsKeywords.smartMatches).map(([k, v]) => `${v} ${k}`).join(', ') : 'No data',
+      resume.fileSize ? Math.round(resume.fileSize / 1024) : 'N/A',
+      resume.processedSuccessfully ? '200' : '500'
+    ]);
+
+    const csvContent = [headers, ...csvData]
+      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `resume-ranking-results-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: "CSV Downloaded",
+      description: `Exported ${resumes.length} resume results to CSV file`,
+    });
+  };
+
+  // CSV Export Function for History
   const exportHistoryToCsv = async () => {
     if (!historyData?.history || historyData.history.length === 0) {
       toast({
@@ -711,6 +767,71 @@ function ClassificationTable({ batchId }: { batchId: string }) {
     enabled: !!batchId,
   });
 
+  // Export function specifically for this table
+  const exportCurrentResults = () => {
+    if (!allResumes || allResumes.length === 0) {
+      toast({
+        title: "No Data",
+        description: "No results available to export.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const headers = [
+      'Rank',
+      'Resume File',
+      'Classification',
+      'Color Ratio (Color %)',
+      'Color Ratio (B&W %)',
+      'Text Boxes',
+      'Pages',
+      'Words',
+      'ATS Header',
+      'Font',
+      'ATS Exact Matches',
+      'ATS Smart Matches',
+      'File Size (KB)',
+      'Status'
+    ];
+
+    const csvData = allResumes.map((resume: ClassifiedResume) => [
+      resume.ranking,
+      resume.fileName,
+      resume.classification,
+      (resume as any).colorRatio?.color_percentage || 'N/A',
+      (resume as any).colorRatio?.bw_percentage || 'N/A',
+      resume.textBoxCount >= 0 ? resume.textBoxCount : 'N/A',
+      resume.pageCount >= 0 ? resume.pageCount : 'N/A',
+      resume.wordCount >= 0 ? resume.wordCount : 'N/A',
+      Array.isArray(resume.atsHeader) ? resume.atsHeader.join('; ') : 'N/A',
+      resume.fontStatus || 'N/A',
+      resume.atsKeywords?.exactMatches ? Object.entries(resume.atsKeywords.exactMatches).map(([k, v]) => `${v} ${k}`).join(', ') : 'No data',
+      resume.atsKeywords?.smartMatches ? Object.entries(resume.atsKeywords.smartMatches).map(([k, v]) => `${v} ${k}`).join(', ') : 'No data',
+      resume.fileSize ? Math.round(resume.fileSize / 1024) : 'N/A',
+      resume.processedSuccessfully ? '200' : '500'
+    ]);
+
+    const csvContent = [headers, ...csvData]
+      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `resume-ranking-results-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: "CSV Downloaded",
+      description: `Exported ${allResumes.length} resume results to CSV file`,
+    });
+  };
+
   if (isLoading) {
     return <div className="text-center py-4">Loading classification data...</div>;
   }
@@ -727,8 +848,21 @@ function ClassificationTable({ batchId }: { batchId: string }) {
   }
 
   return (
-    <div className="border rounded-lg">
-      <Table>
+    <div className="space-y-4">
+      {/* Export Button */}
+      <div className="flex justify-end">
+        <Button 
+          onClick={exportCurrentResults}
+          variant="outline"
+          className="flex items-center gap-2"
+        >
+          <Save className="h-4 w-4" />
+          Save Results
+        </Button>
+      </div>
+      
+      <div className="border rounded-lg">
+        <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="w-12">Rank</TableHead>
@@ -897,6 +1031,7 @@ function ClassificationTable({ batchId }: { batchId: string }) {
           ))}
         </TableBody>
       </Table>
+      </div>
     </div>
   );
 }
