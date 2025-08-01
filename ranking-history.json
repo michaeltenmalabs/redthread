@@ -1,44 +1,16 @@
 [
   {
-    "batchId": "batch_1754024285346",
+    "batchId": "batch_1754056859676",
     "resumeKeys": [
-      "resumes/1720649060160-ResumeHR__20250721T211054.pdf",
-      "resumes/1720654766355-CarlyWade__20250721T224427.pdf",
-      "resumes/1720866260249-SARAHROSENBERG__20250722T001250.pdf"
+      "resumes/1720711223321-UPCV2024__20250721T232613.pdf",
+      "resumes/1721080110910-Resume2024__20250721T234038.pdf",
+      "resumes/1720878676772-DamonDavis__20250721T205106.pdf"
     ],
-    "startTime": "2025-08-01T04:58:04.873Z",
-    "completionTime": "2025-08-01T04:58:14.154Z",
+    "startTime": "2025-08-01T14:00:59.203Z",
+    "completionTime": "2025-08-01T14:01:06.146Z",
     "sampleSize": 3,
     "avgScore": 67,
     "topScore": 67,
-    "processingTimeMs": 9281
-  },
-  {
-    "batchId": "batch_1754055479618",
-    "resumeKeys": [
-      "resumes/1720725901360-OssietaBrowne__20250721T211905.pdf",
-      "resumes/1720699310106-AshleyMoyalResume2023__20250721T225347.pdf",
-      "resumes/1718030491471-RoxanneCoInfluencerMarketingCoordinatorResume__20250721T212704.pdf"
-    ],
-    "startTime": "2025-08-01T13:37:59.116Z",
-    "completionTime": "2025-08-01T13:38:07.922Z",
-    "sampleSize": 3,
-    "avgScore": 67,
-    "topScore": 67,
-    "processingTimeMs": 8806
-  },
-  {
-    "batchId": "batch_1754055529616",
-    "resumeKeys": [
-      "resumes/1720714680020-CVBarnesResume2024__20250721T185831.pdf",
-      "resumes/1717162231360-zekioshabtomcv__20250721T230257.pdf",
-      "resumes/1716625097361-1708722480820MYRESUMECAMERAMANVIDEOEDITOR__20250721T162231.pdf"
-    ],
-    "startTime": "2025-08-01T13:38:49.159Z",
-    "completionTime": "2025-08-01T13:38:57.090Z",
-    "sampleSize": 3,
-    "avgScore": 100,
-    "topScore": 100,
-    "processingTimeMs": 7931
+    "processingTimeMs": 6943
   }
 ]
