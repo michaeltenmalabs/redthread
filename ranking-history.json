@@ -36,5 +36,17 @@
     "avgScore": 100,
     "topScore": 100,
     "processingTimeMs": 2971
+  },
+  {
+    "batchId": "batch_1754058996003",
+    "resumeKeys": [
+      "resumes/1720697014379-ChristianPALMISCVCover2023CA__20250722T002126.pdf"
+    ],
+    "startTime": "2025-08-01T14:36:35.568Z",
+    "completionTime": "2025-08-01T14:36:39.642Z",
+    "sampleSize": 1,
+    "avgScore": 100,
+    "topScore": 100,
+    "processingTimeMs": 4074
   }
 ]

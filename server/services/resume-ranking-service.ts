@@ -54,12 +54,48 @@ export interface RankingBatch {
 class ResumeRankingService {
   private static instance: ResumeRankingService;
   private rankingCache = new Map<string, RankedResume[]>();
+  private cacheFile = path.join(process.cwd(), 'classification-cache.json');
 
   static getInstance(): ResumeRankingService {
     if (!ResumeRankingService.instance) {
       ResumeRankingService.instance = new ResumeRankingService();
     }
     return ResumeRankingService.instance;
+  }
+
+  constructor() {
+    this.loadCacheFromFile();
+  }
+
+  /**
+   * Load cached results from file
+   */
+  private loadCacheFromFile(): void {
+    try {
+      if (fs.existsSync(this.cacheFile)) {
+        const data = fs.readFileSync(this.cacheFile, 'utf8');
+        const cacheData = JSON.parse(data);
+        
+        // Convert plain object back to Map
+        this.rankingCache = new Map(Object.entries(cacheData));
+        console.log(`📂 Loaded ${this.rankingCache.size} cached classification batches from disk`);
+      }
+    } catch (error) {
+      console.warn('Failed to load classification cache:', error);
+    }
+  }
+
+  /**
+   * Save cache to file
+   */
+  private saveCacheToFile(): void {
+    try {
+      // Convert Map to plain object for JSON serialization
+      const cacheData = Object.fromEntries(this.rankingCache);
+      fs.writeFileSync(this.cacheFile, JSON.stringify(cacheData, null, 2));
+    } catch (error) {
+      console.error('Failed to save classification cache:', error);
+    }
   }
 
   /**
@@ -378,10 +414,6 @@ class ResumeRankingService {
         docResumes
       };
       
-      // Store results in cache for batch retrieval
-      this.rankingCache.set(batchId, classifiedResumes);
-      console.log(`🗄️ [TIMER] Cached ${classifiedResumes.length} results for batch ${batchId}`);
-
       // Update final progress
       rankingHistoryService.updateProgress({
         stage: 'completed',
@@ -389,8 +421,10 @@ class ResumeRankingService {
         elapsedTimeMs: batch.processingTimeMs
       });
 
-      // Cache results
+      // Cache results and persist to disk
       this.rankingCache.set(batch.id, classifiedResumes);
+      this.saveCacheToFile();
+      console.log(`💾 [TIMER] Cached ${classifiedResumes.length} results for batch ${batch.id} and saved to disk`);
       
       // Add to history
       const historyEntry: RankingHistoryEntry = {
@@ -605,7 +639,8 @@ class ResumeRankingService {
    */
   clearCache(): void {
     this.rankingCache.clear();
-    console.log('Resume ranking cache cleared successfully');
+    this.saveCacheToFile();
+    console.log('🗑️ Classification cache cleared from memory and disk');
   }
 }
 
