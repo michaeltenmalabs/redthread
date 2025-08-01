@@ -734,6 +734,7 @@ function ClassificationTable({ batchId }: { batchId: string }) {
             <TableHead className="w-12">Rank</TableHead>
             <TableHead>Resume File</TableHead>
             <TableHead className="text-center">Classification</TableHead>
+            <TableHead className="text-center">Color Ratio</TableHead>
             <TableHead className="text-center">Text Boxes</TableHead>
             <TableHead className="text-center">Pages</TableHead>
             <TableHead className="text-center">Words</TableHead>
@@ -773,6 +774,24 @@ function ClassificationTable({ batchId }: { batchId: string }) {
                 >
                   {resume.classification}
                 </Badge>
+              </TableCell>
+              <TableCell className="text-center">
+                {resume.fileName.toLowerCase().endsWith('.pdf') ? (
+                  (resume as any).colorRatio ? (
+                    <div className="text-xs space-y-0.5">
+                      <div className="font-medium">
+                        {(resume as any).colorRatio.color_percentage}% Color
+                      </div>
+                      <div className="text-muted-foreground">
+                        {(resume as any).colorRatio.bw_percentage}% B&W
+                      </div>
+                    </div>
+                  ) : (
+                    <span className="text-gray-500 text-xs">No data</span>
+                  )
+                ) : (
+                  <span className="text-gray-500 text-xs">N/A</span>
+                )}
               </TableCell>
               <TableCell className="text-center">
                 <span className="font-mono text-sm">

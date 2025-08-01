@@ -12,5 +12,26 @@
     "avgScore": 100,
     "topScore": 100,
     "processingTimeMs": 9252
+  },
+  {
+    "batchId": "batch_1754022849109",
+    "resumeKeys": [
+      "resumes/1720759032338-SaniaSania__20250721T204742.pdf",
+      "resumes/1720647386787-resume__20250721T220154.pdf",
+      "resumes/1718164796765-MycurrentupdateIjeomajoanOdikamnoro__20250721T213234.pdf",
+      "resumes/1720699310106-AshleyMoyalResume2023__20250721T225347.pdf",
+      "resumes/1720655336234-OrnellaChuitcheuMoukam__20250721T222012.pdf",
+      "resumes/1720649259739-CVBastien2023__20250721T162241.pdf",
+      "resumes/1715623024764-locnguyenresume2024__20250721T232346.pdf",
+      "resumes/1715629709812-IvvyEleniCV.__20250721T221515.pdf",
+      "resumes/1720661118912-AndreaBolesResumeCustomerExperienceSpecialist__20250721T224254.pdf",
+      "resumes/1720656981138-GracieGarrett__20250721T212959.pdf"
+    ],
+    "startTime": "2025-08-01T04:34:08.542Z",
+    "completionTime": "2025-08-01T04:34:51.028Z",
+    "sampleSize": 10,
+    "avgScore": 90,
+    "topScore": 90,
+    "processingTimeMs": 42486
   }
 ]

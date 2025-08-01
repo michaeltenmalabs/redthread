@@ -23,6 +23,13 @@ export interface RankedResume {
   ranking: number;
   analysisDate: Date;
   fileSize: number;
+  colorRatio?: {
+    total_pixels: number;
+    black_white_pixels: number;
+    color_pixels: number;
+    bw_percentage: number;
+    color_percentage: number;
+  } | null;
   processedSuccessfully: boolean;
   error?: string;
   atsKeywords?: {
@@ -246,6 +253,7 @@ class ResumeRankingService {
             ranking: i + 1, // Simple sequential ranking for now
             analysisDate: new Date(),
             fileSize: classificationResult.file_size || file.size,
+            colorRatio: classificationResult.color_ratio,
             processedSuccessfully: classificationResult.processed_successfully,
             error: classificationResult.error,
             atsKeywords: atsKeywords || {
@@ -277,6 +285,7 @@ class ResumeRankingService {
             ranking: i + 1,
             analysisDate: new Date(),
             fileSize: file.size,
+            colorRatio: null,
             processedSuccessfully: false,
             error: error instanceof Error ? error.message : String(error),
             atsKeywords: {

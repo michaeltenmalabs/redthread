@@ -11,6 +11,43 @@ from PIL import Image
 import numpy as np
 import os
 
+def calculate_bw_color_ratio(pdf_path):
+    """
+    Calculate black/white vs color pixel ratio for a PDF
+    
+    Args:
+        pdf_path (str): Path to the PDF file
+    
+    Returns:
+        dict: Color analysis results
+    """
+    try:
+        # Convert PDF to image (first page)
+        images = convert_from_path(pdf_path, dpi=150, first_page=1, last_page=1)
+        if not images:
+            return None
+
+        img = images[0].convert('RGB')
+        data = np.array(img)
+
+        # Calculate per pixel if R, G, B are equal → grayscale
+        r, g, b = data[:,:,0], data[:,:,1], data[:,:,2]
+        is_bw = (r == g) & (g == b)
+        total_pixels = data.shape[0] * data.shape[1]
+        bw_pixels = np.sum(is_bw)
+        color_pixels = total_pixels - bw_pixels
+
+        return {
+            'total_pixels': int(total_pixels),
+            'black_white_pixels': int(bw_pixels),
+            'color_pixels': int(color_pixels),
+            'bw_percentage': round(bw_pixels / total_pixels * 100, 2),
+            'color_percentage': round(color_pixels / total_pixels * 100, 2)
+        }
+    except Exception as e:
+        print(f"Error calculating color ratio for {pdf_path}: {str(e)}", file=sys.stderr)
+        return None
+
 def is_visual_resume(pdf_path, pixel_threshold=0.05):
     """
     Determine if a resume is visual or document-based
@@ -57,6 +94,7 @@ def classify_resume(pdf_path):
     """
     try:
         is_visual = is_visual_resume(pdf_path)
+        color_ratio = calculate_bw_color_ratio(pdf_path)
         
         # Get file metadata
         file_stats = os.stat(pdf_path)
@@ -67,6 +105,7 @@ def classify_resume(pdf_path):
             "classification": "VISUAL" if is_visual else "DOC",
             "is_visual": bool(is_visual),
             "file_size": int(file_size),
+            "color_ratio": color_ratio,
             "processed_successfully": True,
             "error": ""
         }
