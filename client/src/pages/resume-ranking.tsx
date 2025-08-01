@@ -150,8 +150,8 @@ export default function ResumeRanking() {
         description: `S3 resume analyzed successfully: ${data.classification}`,
       });
       
-      // Store result in query cache for results tab
-      queryClient.setQueryData(['upload-result'], data);
+      // Invalidate history to refresh the corpus results table with new S3 data
+      queryClient.invalidateQueries({ queryKey: ['/api/ranking/history'] });
       
       // Switch to results tab
       setActiveTab('results');
@@ -859,51 +859,33 @@ export default function ResumeRanking() {
   );
 }
 
-// Component to handle both upload and corpus results
+// Component to handle unified results display
 function UploadAndCorpusResultsDisplay() {
-  const { data: uploadResult } = useQuery({
-    queryKey: ['upload-result'],
-    enabled: true, // Enable to check for cached S3 results
-  });
-
   const { data: historyData } = useQuery({
     queryKey: ['/api/ranking/history'],
   });
 
-  const hasUploadResult = !!uploadResult;
-  const hasCorpusResults = historyData?.history && historyData.history.length > 0;
+  const hasResults = historyData?.history && historyData.history.length > 0;
 
-  if (!hasUploadResult && !hasCorpusResults) {
+  if (!hasResults) {
     return (
       <div className="text-center py-8">
         <FileText className="h-12 w-12 mx-auto text-gray-400 mb-4" />
         <p className="text-gray-600 mb-2">No classification results available</p>
-        <p className="text-sm text-gray-500">Upload a resume or run a corpus classification to see results here</p>
+        <p className="text-sm text-gray-500">Analyze an S3 resume or run a corpus classification to see results here</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {hasUploadResult && (
-        <div>
-          <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-            <Upload className="h-5 w-5" />
-            Your Uploaded Resume
-          </h3>
-          <UploadedResumeResult result={uploadResult as ClassifiedResume} />
-        </div>
-      )}
-
-      {hasCorpusResults && (
-        <div>
-          <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Corpus Classification Results
-          </h3>
-          <ClassificationTable batchId={historyData.history[historyData.history.length - 1].batchId} />
-        </div>
-      )}
+      <div>
+        <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+          <FileText className="h-5 w-5" />
+          Classification Results
+        </h3>
+        <ClassificationTable batchId={historyData.history[historyData.history.length - 1].batchId} />
+      </div>
     </div>
   );
 }

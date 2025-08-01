@@ -821,6 +821,26 @@ class ResumeRankingService {
 
       console.log(`📋 [DEBUG] Python Classification Output:`, JSON.stringify(classificationResult, null, 2));
       console.log(`📋 [DEBUG] S3 Analysis Result:`, JSON.stringify(result, null, 2));
+      
+      // Store S3 result as a single-item batch for unified display in results table
+      const batchId = `s3_batch_${Date.now()}`;
+      this.rankingCache.set(batchId, [result]);
+      this.saveCacheToFile();
+      
+      // Add to ranking history so it appears in the corpus results table
+      const historyEntry: RankingHistoryEntry = {
+        batchId: batchId,
+        resumeKeys: [s3Key],
+        startTime: new Date(startTime),
+        completionTime: new Date(),
+        sampleSize: 1,
+        avgScore: result.isVisual ? 100 : 0,
+        topScore: result.isVisual ? 100 : 0,
+        processingTimeMs: Date.now() - startTime
+      };
+      
+      rankingHistoryService.addRankingEntry(historyEntry);
+      
       return result;
     } catch (error) {
       console.error('Error classifying S3 resume:', error);

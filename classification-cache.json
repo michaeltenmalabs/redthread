@@ -1,1 +1,36 @@
-{}
+{
+  "batch_1754060660564": [
+    {
+      "id": "resume_1754060662373_0",
+      "fileName": "1716759775606-PaytonRichardson__20250721T220458.pdf",
+      "s3Key": "resumes/1716759775606-PaytonRichardson__20250721T220458.pdf",
+      "classification": "DOC",
+      "isVisual": false,
+      "textBoxCount": 16,
+      "pageCount": 2,
+      "wordCount": 241,
+      "atsHeader": [
+        "Name",
+        "Email",
+        "Phone"
+      ],
+      "fontStatus": "NOT STANDARD",
+      "ranking": 1,
+      "analysisDate": "2025-08-01T15:04:22.373Z",
+      "fileSize": 52093,
+      "colorRatio": {
+        "total_pixels": 935000,
+        "black_white_pixels": 934216,
+        "color_pixels": 784,
+        "bw_percentage": 99.92,
+        "color_percentage": 0.08
+      },
+      "processedSuccessfully": true,
+      "error": "",
+      "atsKeywords": {
+        "exactMatches": {},
+        "smartMatches": {}
+      }
+    }
+  ]
+}
