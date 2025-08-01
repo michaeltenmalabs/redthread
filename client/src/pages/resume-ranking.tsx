@@ -659,10 +659,10 @@ function ClassificationTable({ batchId }: { batchId: string }) {
                 )}
               </TableCell>
               <TableCell className="text-center">
-                <ATSKeywordCell keywords={resume.atsKeywords?.exactMatches} />
+                <ATSKeywordCell keywords={(resume as any).atsKeywords?.exactMatches} />
               </TableCell>
               <TableCell className="text-center">
-                <ATSKeywordCell keywords={resume.atsKeywords?.smartMatches} />
+                <ATSKeywordCell keywords={(resume as any).atsKeywords?.smartMatches} />
               </TableCell>
               <TableCell className="text-center">
                 <span className="text-gray-600">

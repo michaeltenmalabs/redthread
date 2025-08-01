@@ -181,14 +181,20 @@ class ResumeRankingService {
           let atsKeywords;
           try {
             // Extract text from resume for keyword analysis
-            const resumeText = await this.extractResumeText(tempPath);
-            if (resumeText && resumeText.trim()) {
-              const keywordAnalysis = atsKeywordsService.analyzeResume(resumeText);
-              atsKeywords = {
-                exactMatches: keywordAnalysis.exactMatches,
-                smartMatches: keywordAnalysis.smartMatches
-              };
-              console.log(`ATS keywords analysis completed for ${file.key}: ${keywordAnalysis.totalExactMatches} exact, ${keywordAnalysis.totalSmartMatches} smart matches`);
+            if (tempPath && fs.existsSync(tempPath)) {
+              const resumeText = await this.extractResumeText(tempPath);
+              if (resumeText && resumeText.trim()) {
+                const keywordAnalysis = atsKeywordsService.analyzeResume(resumeText);
+                atsKeywords = {
+                  exactMatches: keywordAnalysis.exactMatches,
+                  smartMatches: keywordAnalysis.smartMatches
+                };
+                console.log(`ATS keywords analysis completed for ${file.key}: ${keywordAnalysis.totalExactMatches} exact, ${keywordAnalysis.totalSmartMatches} smart matches`);
+              } else {
+                console.log(`No text extracted from ${file.key} for ATS analysis`);
+              }
+            } else {
+              console.log(`Invalid or missing file path for ATS analysis: ${tempPath}`);
             }
           } catch (error) {
             console.warn(`Failed to analyze ATS keywords for ${file.key}:`, error);
@@ -211,7 +217,10 @@ class ResumeRankingService {
             fileSize: classificationResult.file_size || file.size,
             processedSuccessfully: classificationResult.processed_successfully,
             error: classificationResult.error,
-            atsKeywords
+            atsKeywords: atsKeywords || {
+              exactMatches: {},
+              smartMatches: {}
+            }
           };
 
           classifiedResumes.push(classifiedResume);
@@ -238,7 +247,11 @@ class ResumeRankingService {
             analysisDate: new Date(),
             fileSize: file.size,
             processedSuccessfully: false,
-            error: error instanceof Error ? error.message : String(error)
+            error: error instanceof Error ? error.message : String(error),
+            atsKeywords: {
+              exactMatches: {},
+              smartMatches: {}
+            }
           };
           
           classifiedResumes.push(errorResume);
@@ -471,6 +484,14 @@ class ResumeRankingService {
    */
   private async extractResumeText(filePath: string): Promise<string> {
     try {
+      if (!filePath || typeof filePath !== 'string') {
+        throw new Error(`Invalid file path: ${filePath}`);
+      }
+      
+      if (!fs.existsSync(filePath)) {
+        throw new Error(`File does not exist: ${filePath}`);
+      }
+      
       const result = await parseResumeFile(filePath);
       return result.text || '';
     } catch (error) {
