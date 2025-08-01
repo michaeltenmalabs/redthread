@@ -641,24 +641,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { batchId } = req.params;
       console.log('Fetching batch data for ID:', batchId);
       
-      const { classificationBatchService } = await import("./services/classification-batch-service");
-      
-      // Try to get from persistent storage first
-      const batch = classificationBatchService.loadBatch(batchId);
-      if (batch) {
-        console.log('Found persistent batch:', batchId, 'Count:', batch.resumes.length);
-        res.json(batch.resumes);
-        return;
-      }
-      
-      // Fallback to cache
       const results = resumeRankingService.getRankingBatch(batchId);
       if (!results) {
         console.log('No results found for batch:', batchId);
         return res.status(404).json({ error: 'Batch not found' });
       }
       
-      console.log('Found cached results for batch:', batchId, 'Count:', results.length);
+      console.log('Found results for batch:', batchId, 'Count:', results.length);
       res.json(results);
     } catch (error: any) {
       console.error('Error fetching ranking batch:', error);
@@ -668,27 +657,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/ranking/history', async (req, res) => {
     try {
-      const { classificationBatchService } = await import("./services/classification-batch-service");
-      
-      // Get all batches sorted by date (newest first)
-      const allBatches = classificationBatchService.getAllBatches();
-      
-      // Convert to history format expected by frontend
-      const history = allBatches.map(batch => ({
-        batchId: batch.id,
-        sampleSize: batch.sampleSize,
-        processingTimeMs: batch.processingTimeMs,
-        completionTime: batch.completedAt,
-        resumeKeys: batch.resumes.map(r => r.s3Key)
-      }));
-      
-      // Get current progress from ranking service
-      const rankingHistory = resumeRankingService.getRankingHistory();
-      
-      res.json({
-        ...rankingHistory,
-        history
-      });
+      const historyData = resumeRankingService.getRankingHistory();
+      res.json(historyData);
     } catch (error: any) {
       console.error('Error fetching ranking history:', error);
       res.status(500).json({ error: error.message || 'Failed to fetch ranking history' });
@@ -697,15 +667,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/ranking/history', async (req, res) => {
     try {
-      // Clear both history, batches, and cache
+      // Clear both history and cache
       const { rankingHistoryService } = await import('./services/ranking-history-service');
-      const { classificationBatchService } = await import('./services/classification-batch-service');
-      
       rankingHistoryService.clearHistory();
-      classificationBatchService.clearAllBatches();
       resumeRankingService.clearCache();
       
-      res.json({ message: 'All ranking data cleared successfully' });
+      res.json({ message: 'Ranking history and cache cleared successfully' });
     } catch (error: any) {
       console.error('Error clearing ranking data:', error);
       res.status(500).json({ error: error.message || 'Failed to clear ranking data' });
