@@ -607,15 +607,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Resume Ranking API Routes
   app.post('/api/ranking/start', async (req, res) => {
     try {
-      const { sampleSize = 10 } = req.body;
+      const { sampleSize = 10, debugATSKeywords = false } = req.body;
       
-      // Start ranking analysis asynchronously
-      resumeRankingService.rankResumesSample(sampleSize).catch(error => {
+      // Start ranking analysis asynchronously with debug flag
+      resumeRankingService.rankResumesSample(sampleSize, debugATSKeywords).catch(error => {
         console.error('Async ranking analysis error:', error);
       });
       
       // Return immediately with confirmation
-      res.json({ sampleSize, message: 'Classification started successfully' });
+      res.json({ sampleSize, debugATSKeywords, message: 'Classification started successfully' });
     } catch (error: any) {
       console.error('Error starting ranking analysis:', error);
       res.status(500).json({ error: error.message || 'Failed to start resume classification' });

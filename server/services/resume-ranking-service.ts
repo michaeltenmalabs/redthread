@@ -58,7 +58,7 @@ class ResumeRankingService {
   /**
    * Classify visual resumes from S3 using Python script
    */
-  async rankResumesSample(sampleSize: number = 10): Promise<RankingBatch> {
+  async rankResumesSample(sampleSize: number = 10, debugATSKeywords: boolean = false): Promise<RankingBatch> {
     const startTime = Date.now();
     console.log(`Starting visual classification for ${sampleSize} resumes...`);
     
@@ -183,14 +183,21 @@ class ResumeRankingService {
             // Extract text from resume for keyword analysis
             if (tempPath && fs.existsSync(tempPath)) {
               const resumeText = await this.extractResumeText(tempPath);
-              console.log(`\n=== RAW RESUME TEXT FOR ${file.key} ===`);
-              console.log(resumeText ? resumeText.substring(0, 1000) + (resumeText.length > 1000 ? '...' : '') : 'NO TEXT EXTRACTED');
-              console.log(`Text length: ${resumeText ? resumeText.length : 0} characters`);
-              console.log(`=== END RAW TEXT ===\n`);
+              
+              if (debugATSKeywords) {
+                console.log(`\n=== DEBUG: RAW RESUME TEXT FOR ${file.key} ===`);
+                console.log(resumeText ? resumeText.substring(0, 1000) + (resumeText.length > 1000 ? '...' : '') : 'NO TEXT EXTRACTED');
+                console.log(`Text length: ${resumeText ? resumeText.length : 0} characters`);
+                console.log(`=== END RAW TEXT ===\n`);
+              }
               
               if (resumeText && resumeText.trim()) {
-                console.log(`\n=== STARTING ATS KEYWORDS ANALYSIS FOR ${file.key} ===`);
-                console.log(`Available keyword categories: ${Array.from(atsKeywordsService.getKeywordCategories()).join(', ')}`);
+                if (debugATSKeywords) {
+                  console.log(`\n=== DEBUG: ATS KEYWORDS API INPUT FOR ${file.key} ===`);
+                  console.log(`Input text: "${resumeText.substring(0, 200)}..."`);
+                  console.log(`Available keyword categories: ${Array.from(atsKeywordsService.getKeywordCategories()).join(', ')}`);
+                  console.log(`Total keywords in database: ${atsKeywordsService.getTotalKeywords()}`);
+                }
                 
                 const keywordAnalysis = await atsKeywordsService.analyzeResume(resumeText);
                 atsKeywords = {
@@ -198,16 +205,25 @@ class ResumeRankingService {
                   smartMatches: keywordAnalysis.smartMatches
                 };
                 
-                console.log(`Total exact matches: ${keywordAnalysis.totalExactMatches}`);
-                console.log(`Total smart matches: ${keywordAnalysis.totalSmartMatches}`);
-                console.log('Exact matches by category:', JSON.stringify(keywordAnalysis.exactMatches, null, 2));
-                console.log('Smart matches by category:', JSON.stringify(keywordAnalysis.smartMatches, null, 2));
-                console.log(`=== END ATS ANALYSIS ===\n`);
+                if (debugATSKeywords) {
+                  console.log(`\n=== DEBUG: ATS KEYWORDS API OUTPUT FOR ${file.key} ===`);
+                  console.log(`Total exact matches: ${keywordAnalysis.totalExactMatches}`);
+                  console.log(`Total smart matches: ${keywordAnalysis.totalSmartMatches}`);
+                  console.log('Exact matches by category:', JSON.stringify(keywordAnalysis.exactMatches, null, 2));
+                  console.log('Smart matches by category:', JSON.stringify(keywordAnalysis.smartMatches, null, 2));
+                  console.log('Detailed exact matches:', JSON.stringify(keywordAnalysis.detailedMatches.exactMatches, null, 2));
+                  console.log('Detailed smart matches:', JSON.stringify(keywordAnalysis.detailedMatches.smartMatches, null, 2));
+                  console.log(`=== END DEBUG ATS ANALYSIS ===\n`);
+                }
               } else {
-                console.log(`No text extracted from ${file.key} for ATS analysis`);
+                if (debugATSKeywords) {
+                  console.log(`DEBUG: No text extracted from ${file.key} for ATS analysis`);
+                }
               }
             } else {
-              console.log(`Invalid or missing file path for ATS analysis: ${tempPath}`);
+              if (debugATSKeywords) {
+                console.log(`DEBUG: Invalid or missing file path for ATS analysis: ${tempPath}`);
+              }
             }
           } catch (error) {
             console.warn(`Failed to analyze ATS keywords for ${file.key}:`, error);

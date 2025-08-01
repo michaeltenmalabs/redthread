@@ -6,6 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { AlertCircle, TrendingUp, TrendingDown, Clock, FileText, Star, Terminal, History, Download, Play, Trash2 } from 'lucide-react';
 import {
   Table,
@@ -104,6 +106,7 @@ export default function ResumeRanking() {
   const [consoleLog, setConsoleLog] = useState<string[]>([]);
   const [selectedBatch, setSelectedBatch] = useState<ClassificationBatch | null>(null);
   const [activeTab, setActiveTab] = useState<string>("classify");
+  const [debugATSKeywords, setDebugATSKeywords] = useState<boolean>(false);
   const consoleRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
@@ -120,9 +123,9 @@ export default function ResumeRanking() {
 
   const classifyMutation = useMutation({
     mutationFn: (sampleSize: number) => 
-      apiRequest('POST', '/api/ranking/start', { sampleSize }),
+      apiRequest('POST', '/api/ranking/start', { sampleSize, debugATSKeywords }),
     onSuccess: (data) => {
-      setConsoleLog(prev => [...prev, `✅ Started classification of ${data.sampleSize} resumes`]);
+      setConsoleLog(prev => [...prev, `✅ Started classification of ${data.sampleSize} resumes${debugATSKeywords ? ' (ATS Debug Mode)' : ''}`]);
       queryClient.invalidateQueries({ queryKey: ['/api/ranking/history'] });
       // Navigate to Console tab immediately
       setActiveTab("console");
@@ -247,6 +250,18 @@ export default function ResumeRanking() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Debug Options */}
+              <div className="flex items-center space-x-2 mb-4 p-3 bg-slate-50 rounded-lg border">
+                <Checkbox 
+                  id="debug-ats"
+                  checked={debugATSKeywords}
+                  onCheckedChange={setDebugATSKeywords}
+                />
+                <Label htmlFor="debug-ats" className="text-sm cursor-pointer">
+                  Debug ATS Keywords (Show API input/output in console)
+                </Label>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Button 
                   onClick={() => startClassification(3)}
