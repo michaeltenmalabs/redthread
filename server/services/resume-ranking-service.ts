@@ -1,6 +1,7 @@
 import { s3Service } from './s3-service';
 import { rankingHistoryService, type RankingHistoryEntry } from './ranking-history-service';
 import { atsKeywordsService } from './ats-keywords-service';
+import { classificationBatchService, type ClassificationBatch } from './classification-batch-service';
 import { parseResumeFile } from './resume-parser';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -318,7 +319,23 @@ class ResumeRankingService {
         elapsedTimeMs: batch.processingTimeMs
       });
 
-      // Cache results
+      // Save batch persistently
+      const persistentBatch: ClassificationBatch = {
+        id: batch.id,
+        totalProcessed: classifiedResumes.length,
+        visualCount,
+        docCount,
+        errorCount,
+        visualPercentage,
+        completedAt: batch.completedAt,
+        processingTimeMs: batch.processingTimeMs,
+        sampleSize: sample.length,
+        resumes: classifiedResumes
+      };
+      
+      classificationBatchService.saveBatch(persistentBatch);
+      
+      // Cache results (for immediate access)
       this.rankingCache.set(batch.id, classifiedResumes);
       
       // Add to history
