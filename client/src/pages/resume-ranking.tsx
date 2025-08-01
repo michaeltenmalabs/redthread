@@ -204,13 +204,13 @@ export default function ResumeRanking() {
             <Play className="h-4 w-4" />
             Classify
           </TabsTrigger>
-          <TabsTrigger value="results" className="flex items-center gap-2">
-            <FileText className="h-4 w-4" />
-            Results
-          </TabsTrigger>
           <TabsTrigger value="console" className="flex items-center gap-2">
             <Terminal className="h-4 w-4" />
             Console
+          </TabsTrigger>
+          <TabsTrigger value="results" className="flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            Results
           </TabsTrigger>
           <TabsTrigger value="history" className="flex items-center gap-2">
             <History className="h-4 w-4" />
