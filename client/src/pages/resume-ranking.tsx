@@ -132,9 +132,53 @@ export default function ResumeRanking() {
   const [consoleLog, setConsoleLog] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>("classify");
   const [debugATSKeywords, setDebugATSKeywords] = useState<boolean>(false);
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [s3Address, setS3Address] = useState<string>('');
   const consoleRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
+
+  const s3AnalyzeMutation = useMutation({
+    mutationFn: async ({ s3Key, debugATSKeywords }: { s3Key: string; debugATSKeywords: boolean }) => {
+      const response = await apiRequest('POST', '/api/ranking/analyze-s3', {
+        s3Key,
+        debugATSKeywords,
+      });
+      return response;
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Analysis Complete",
+        description: `S3 resume analyzed successfully: ${data.classification}`,
+      });
+      
+      // Store result in query cache for results tab
+      queryClient.setQueryData(['upload-result'], data);
+      
+      // Switch to results tab
+      setActiveTab('results');
+      
+      // Clear S3 address
+      setS3Address('');
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Analysis Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const analyzeS3Resume = () => {
+    if (!s3Address.trim()) return;
+    
+    // Switch to console tab to show progress
+    setActiveTab('console');
+    
+    s3AnalyzeMutation.mutate({
+      s3Key: s3Address.trim(),
+      debugATSKeywords,
+    });
+  };
 
   const { data: historyData } = useQuery({
     queryKey: ['/api/ranking/history'],
@@ -538,62 +582,40 @@ export default function ResumeRanking() {
                 </Label>
               </div>
 
-              {/* Upload Section */}
+              {/* S3 Address Section */}
               <div className="mb-6 p-4 border rounded-lg bg-blue-50">
                 <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
                   <Upload className="h-5 w-5" />
-                  Upload Your Resume
+                  Analyze S3 Resume
                 </h3>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Upload your own resume (PDF, DOCX, TXT) for visual classification analysis
+                  Enter an S3 key path to analyze a specific resume file (e.g., "resumes/john-doe.pdf")
                 </p>
                 
-                {!uploadedFile ? (
-                  <div className="flex items-center gap-4">
+                <div className="space-y-3">
+                  <div className="flex gap-3">
                     <input
-                      type="file"
-                      accept=".pdf,.docx,.txt"
-                      onChange={handleFileUpload}
-                      className="block w-full text-sm text-gray-500 
-                                file:mr-4 file:py-2 file:px-4 
-                                file:rounded-full file:border-0 
-                                file:text-sm file:font-semibold 
-                                file:bg-blue-50 file:text-blue-700 
-                                hover:file:bg-blue-100"
+                      type="text"
+                      value={s3Address}
+                      onChange={(e) => setS3Address(e.target.value)}
+                      placeholder="Enter S3 key (e.g., resumes/john-doe.pdf)"
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
+                    <Button
+                      onClick={analyzeS3Resume}
+                      disabled={s3AnalyzeMutation.isPending || !s3Address.trim()}
+                      className="flex items-center gap-2"
+                    >
+                      <Upload className="h-4 w-4" />
+                      {s3AnalyzeMutation.isPending ? 'Analyzing...' : 'Analyze'}
+                    </Button>
                   </div>
-                ) : (
-                  <div className="flex items-center justify-between p-3 bg-white border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <FileText className="h-5 w-5 text-blue-600" />
-                      <div>
-                        <p className="font-medium">{uploadedFile.name}</p>
-                        <p className="text-sm text-gray-500">
-                          {(uploadedFile.size / 1024).toFixed(1)} KB
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        onClick={uploadResume}
-                        disabled={uploadMutation.isPending}
-                        size="sm"
-                        className="flex items-center gap-2"
-                      >
-                        <Upload className="h-4 w-4" />
-                        {uploadMutation.isPending ? 'Analyzing...' : 'Analyze'}
-                      </Button>
-                      <Button
-                        onClick={removeUploadedFile}
-                        disabled={uploadMutation.isPending}
-                        size="sm"
-                        variant="outline"
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                )}
+                  {s3Address && (
+                    <p className="text-xs text-gray-500">
+                      Will analyze: {s3Address}
+                    </p>
+                  )}
+                </div>
               </div>
 
               {/* Corpus Classification Section */}

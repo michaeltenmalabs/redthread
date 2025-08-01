@@ -749,19 +749,19 @@ class ResumeRankingService {
   /**
    * Classify a single S3 resume using the same pipeline as corpus analysis
    */
-  async classifyS3Resume(s3Key: string, debugATSKeywords: boolean = false): Promise<ClassifiedResume> {
-    const timer = new Timer(`User resume classification`);
-    console.log(`🚀 [TIMER] Starting classification of S3 resume: ${s3Key} (T+${timer.elapsed()}ms)`);
+  async classifyS3Resume(s3Key: string, debugATSKeywords: boolean = false): Promise<RankedResume> {
+    const startTime = Date.now();
+    console.log(`🚀 [TIMER] Starting classification of S3 resume: ${s3Key} (T+0ms)`);
 
     try {
       // Use the same pipeline as corpus analysis
-      const analysisResult = await this.analyzeResume(s3Key, debugATSKeywords);
+      const analysisResult = await this.processResumeFromS3(s3Key, debugATSKeywords);
       
-      console.log(`🎉 [TIMER] S3 resume classification completed in ${timer.elapsed()}ms`);
+      console.log(`🎉 [TIMER] S3 resume classification completed in ${Date.now() - startTime}ms`);
       console.log(`📊 [TIMER] Result: ${analysisResult.classification} (${analysisResult.isVisual ? 'Visual' : 'Document-based'})`);
       
       return {
-        id: `user_upload_${Date.now()}_0`,
+        id: `user_s3_${Date.now()}_0`,
         fileName: s3Key.split('/').pop() || s3Key,
         s3Key: s3Key,
         classification: analysisResult.classification,
@@ -771,19 +771,18 @@ class ResumeRankingService {
         textBoxCount: analysisResult.textBoxCount || 0,
         colorRatio: analysisResult.colorRatio,
         atsHeader: analysisResult.atsHeader || [],
-        fontStatus: 'Unknown',
-        atsExactMatches: analysisResult.atsExactMatches || 0,
-        atsSmartMatches: analysisResult.atsSmartMatches || 0,
+        fontStatus: analysisResult.fontStatus || 'Unknown',
+        ranking: 1,
+        analysisDate: new Date(),
         fileSize: analysisResult.fileSize || 0,
-        rank: 1,
         processedSuccessfully: true,
-        analysisDate: new Date().toISOString(),
+        atsKeywords: analysisResult.atsKeywords || { exactMatches: {}, smartMatches: {} },
       };
     } catch (error) {
       console.error('Error classifying S3 resume:', error);
       
       return {
-        id: `user_upload_${Date.now()}_0`,
+        id: `user_s3_error_${Date.now()}_0`,
         fileName: s3Key.split('/').pop() || s3Key,
         s3Key: s3Key,
         classification: 'ERROR',
@@ -793,13 +792,12 @@ class ResumeRankingService {
         textBoxCount: 0,
         atsHeader: [],
         fontStatus: 'Error',
-        atsExactMatches: 0,
-        atsSmartMatches: 0,
+        ranking: 0,
+        analysisDate: new Date(),
         fileSize: 0,
-        rank: 0,
         processedSuccessfully: false,
         error: error instanceof Error ? error.message : 'Unknown error',
-        analysisDate: new Date().toISOString(),
+        atsKeywords: { exactMatches: {}, smartMatches: {} },
       };
     }
   }

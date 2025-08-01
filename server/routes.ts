@@ -623,51 +623,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // User Resume Upload and Classification
-  app.post('/api/ranking/upload', upload.single('resume'), async (req, res) => {
+  // S3 Resume Classification
+  app.post('/api/ranking/analyze-s3', async (req, res) => {
     try {
-      if (!req.file) {
-        return res.status(400).json({ error: 'No resume file uploaded' });
+      const { s3Key, debugATSKeywords = false } = req.body;
+      
+      if (!s3Key) {
+        return res.status(400).json({ error: 'No S3 key provided' });
       }
 
-      const { debugATSKeywords = false } = req.body;
-      
-      // Upload file to S3 first to use existing pipeline
-      const s3Key = `user-uploads/${Date.now()}_${req.file.originalname}`;
-      await s3Service.uploadResumeFromPath(req.file.path, s3Key);
-      
-      console.log(`📤 Uploaded to S3: ${s3Key}`);
+      console.log(`🔍 Starting S3 resume analysis: ${s3Key}`);
       
       // Use existing S3 classification pipeline
       const result = await resumeRankingService.classifyS3Resume(s3Key, debugATSKeywords);
       
-      // Clean up local uploaded file
-      fs.unlink(req.file.path, (err) => {
-        if (err) console.error('Error deleting uploaded resume file:', err);
-      });
-      
-      // Clean up S3 file after classification
-      setTimeout(async () => {
-        try {
-          await s3Service.deleteResume(s3Key);
-          console.log(`🗑️ Cleaned up S3 file: ${s3Key}`);
-        } catch (error) {
-          console.error('Error cleaning up S3 file:', error);
-        }
-      }, 5000); // Delete after 5 seconds
-      
       res.json(result);
     } catch (error: any) {
-      console.error('Error classifying uploaded resume:', error);
-      
-      // Clean up uploaded file on error
-      if (req.file) {
-        fs.unlink(req.file.path, (err) => {
-          if (err) console.error('Error deleting uploaded resume file:', err);
-        });
-      }
-      
-      res.status(500).json({ error: error.message || 'Failed to classify uploaded resume' });
+      console.error('Error classifying S3 resume:', error);
+      res.status(500).json({ error: error.message || 'Failed to classify S3 resume' });
     }
   });
 
