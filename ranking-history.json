@@ -1,16 +1,1 @@
-[
-  {
-    "batchId": "batch_1754020090618",
-    "resumeKeys": [
-      "resumes/1720653656118-Resume__20250721T222803.pdf",
-      "resumes/1720661118912-AndreaBolesResumeCustomerExperienceSpecialist__20250721T224254.pdf",
-      "resumes/1720652630125-VishavdeepSinghResume__20250721T183801.pdf"
-    ],
-    "startTime": "2025-08-01T03:48:10.095Z",
-    "completionTime": "2025-08-01T03:48:17.328Z",
-    "sampleSize": 3,
-    "avgScore": 67,
-    "topScore": 67,
-    "processingTimeMs": 7233
-  }
-]
+[]

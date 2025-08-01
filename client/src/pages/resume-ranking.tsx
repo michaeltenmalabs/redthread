@@ -575,8 +575,33 @@ export default function ResumeRanking() {
 
         {/* Results Tab */}
         <TabsContent value="results">
-          {historyData?.history && historyData.history.length > 0 && (
+          {historyData?.history && historyData.history.length > 0 ? (
             <ClassificationResults batch={historyData.history[0]} />
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Classification Results
+                </CardTitle>
+                <CardDescription>
+                  Results from your most recent classification analysis will appear here
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-8 text-muted-foreground">
+                  <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p className="text-lg font-medium mb-2">No results yet</p>
+                  <p>Start a classification analysis to see detailed results including:</p>
+                  <ul className="text-sm mt-3 space-y-1 text-left max-w-md mx-auto">
+                    <li>• Visual vs Document-based breakdown</li>
+                    <li>• Individual resume rankings and scores</li>
+                    <li>• ATS keyword analysis results</li>
+                    <li>• Detailed classification metrics</li>
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
           )}
         </TabsContent>
       </Tabs>
