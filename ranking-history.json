@@ -1,38 +1,16 @@
 [
   {
-    "batchId": "batch_1754018016719",
+    "batchId": "batch_1754020090618",
     "resumeKeys": [
-      "resumes/1720708763203-ResumeTen__20250721T220612.pdf",
-      "resumes/1.-Polly-Bennyhoff__20250721T162318.pdf",
-      "resumes/1721002006836-customerservicekasembazzi__20250721T224619.pdf",
-      "resumes/1720724661905-StephenNjoku__20250721T211300.pdf",
-      "resumes/1720707577274-MahamedHusseinRE1__20250721T213835.pdf",
-      "resumes/1720649259739-CVBastien2023__20250721T162241.pdf",
-      "resumes/1715288582386-MarkMatsikoResumeDigitalManagementSpecialist__20250721T185218.pdf",
-      "resumes/1720713383865-Customersupport.suth__20250721T234406.pdf",
-      "resumes/1720705266813-KeiahMarshall__20250721T205814.pdf",
-      "resumes/1720714889314-LUBSRESUMEUpdated__20250721T225540.pdf",
-      "resumes/1720712095956-STEPH2INGLES__20250722T000850.pdf",
-      "resumes/1715381958874-UpdatedResumeDanielaGiraldo2024__20250721T211049.pdf",
-      "resumes/1715220571199-YzobelBironContentCreatorVideoPodcastProducer2024__20250721T231254.pdf",
-      "resumes/1720706742710-MichaelaDunphy2024resume__20250721T212257.pdf",
-      "resumes/1720716197403-shobithaAresume2edited__20250722T003555.pdf",
-      "resumes/03.15.24-Samuela-John__20250721T222643.pdf",
-      "resumes/1715210035660-NeslinePintoCV__20250721T211555.pdf",
-      "resumes/1720711625267-PATRICEWILSON__20250721T185154.pdf",
-      "resumes/1715223383848-ResumeSMM__20250721T205317.pdf",
-      "resumes/1719819808349-MAANASANSELVAKUMAR__20250721T215634.pdf",
-      "resumes/1720709002754-CharlesTillmanResum__20250721T221042.pdf",
-      "resumes/1715219682726-FERNANDOSIGNOREResume__20250722T003318.pdf",
-      "resumes/1715291463838-DinithisCV2024__20250721T224748.pdf",
-      "resumes/1720707456577-MaryannMayorResume__20250721T225805.pdf",
-      "resumes/1720648545496-FeridesResume__20250721T213316.pdf"
+      "resumes/1720653656118-Resume__20250721T222803.pdf",
+      "resumes/1720661118912-AndreaBolesResumeCustomerExperienceSpecialist__20250721T224254.pdf",
+      "resumes/1720652630125-VishavdeepSinghResume__20250721T183801.pdf"
     ],
-    "startTime": "2025-08-01T03:13:36.187Z",
-    "completionTime": "2025-08-01T03:14:43.319Z",
-    "sampleSize": 25,
-    "avgScore": 72,
-    "topScore": 72,
-    "processingTimeMs": 67132
+    "startTime": "2025-08-01T03:48:10.095Z",
+    "completionTime": "2025-08-01T03:48:17.328Z",
+    "sampleSize": 3,
+    "avgScore": 67,
+    "topScore": 67,
+    "processingTimeMs": 7233
   }
 ]

@@ -120,6 +120,129 @@ export default function ResumeRanking() {
 
   const progress = historyData?.currentProgress as ProcessingProgress | null;
 
+  // CSV Export Function
+  const exportHistoryToCsv = async () => {
+    if (!historyData?.history || historyData.history.length === 0) {
+      toast({
+        title: "No Data",
+        description: "No classification history to export.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      // Fetch all batch data for detailed export
+      const allBatchData = await Promise.all(
+        historyData.history.map(batch => 
+          apiRequest(`/api/ranking/batch/${batch.batchId}`)
+            .then(response => response.json())
+            .catch(() => [])
+        )
+      );
+
+      // Prepare CSV data
+      const csvRows = [];
+      
+      // Add header
+      csvRows.push([
+        'Batch ID',
+        'Sample Size',
+        'Processing Time (s)',
+        'Completion Date',
+        'Resume File',
+        'Classification',
+        'Is Visual',
+        'Text Box Count',
+        'Page Count',
+        'Word Count',
+        'ATS Headers',
+        'Font Status',
+        'Ranking Score',
+        'File Size (KB)',
+        'Processing Status',
+        'Error Message'
+      ]);
+
+      // Add data rows
+      historyData.history.forEach((batch, batchIndex) => {
+        const batchData = allBatchData[batchIndex] || [];
+        
+        if (batchData.length === 0) {
+          // Add batch summary row if no detailed data
+          csvRows.push([
+            batch.batchId,
+            batch.sampleSize,
+            (batch.processingTimeMs / 1000).toFixed(1),
+            new Date(batch.completionTime).toLocaleString(),
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            'Batch Summary',
+            ''
+          ]);
+        } else {
+          // Add detailed resume data
+          batchData.forEach((resume: ClassifiedResume) => {
+            csvRows.push([
+              batch.batchId,
+              batch.sampleSize,
+              (batch.processingTimeMs / 1000).toFixed(1),
+              new Date(batch.completionTime).toLocaleString(),
+              resume.fileName,
+              resume.classification,
+              resume.isVisual ? 'Yes' : 'No',
+              resume.textBoxCount,
+              resume.pageCount,
+              resume.wordCount,
+              resume.atsHeader.join('; '),
+              resume.fontStatus,
+              resume.ranking,
+              (resume.fileSize / 1024).toFixed(1),
+              resume.processedSuccessfully ? 'Success' : 'Error',
+              resume.error || ''
+            ]);
+          });
+        }
+      });
+
+      // Convert to CSV string
+      const csvContent = csvRows
+        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      // Download CSV
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `resume-classification-history-${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast({
+        title: "Export Complete",
+        description: `Successfully exported ${csvRows.length - 1} records to CSV`,
+      });
+    } catch (error) {
+      console.error('CSV export error:', error);
+      toast({
+        title: "Export Failed",
+        description: "Failed to export classification history",
+        variant: "destructive",
+      });
+    }
+  };
+
   const classifyMutation = useMutation({
     mutationFn: (sampleSize: number) => 
       apiRequest('POST', '/api/ranking/start', { sampleSize, debugATSKeywords }),
@@ -374,13 +497,28 @@ export default function ResumeRanking() {
         <TabsContent value="history">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <History className="h-5 w-5" />
-                Classification History
-              </CardTitle>
-              <CardDescription>
-                Historical record of all classification batches and analyzed resumes
-              </CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <History className="h-5 w-5" />
+                    Classification History
+                  </CardTitle>
+                  <CardDescription>
+                    Historical record of all classification batches and analyzed resumes
+                  </CardDescription>
+                </div>
+                {historyData?.history && historyData.history.length > 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={exportHistoryToCsv}
+                    className="flex items-center gap-2"
+                  >
+                    <Download className="h-4 w-4" />
+                    Export CSV
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent>
               {historyData?.history && historyData.history.length > 0 ? (
