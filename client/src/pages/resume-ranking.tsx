@@ -463,23 +463,10 @@ export default function ResumeRanking() {
           </Card>
         </TabsContent>
 
-        {/* Results Tab - Shows only the latest batch */}
+        {/* Results Tab */}
         <TabsContent value="results">
-          {historyData?.history && historyData.history.length > 0 ? (
+          {historyData?.history && historyData.history.length > 0 && (
             <ClassificationResults batch={historyData.history[0]} />
-          ) : (
-            <Card>
-              <CardContent className="p-8 text-center">
-                <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No Classification Results</h3>
-                <p className="text-muted-foreground mb-4">
-                  Run a classification analysis to see your latest results here.
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Previous results are automatically moved to the History tab.
-                </p>
-              </CardContent>
-            </Card>
           )}
         </TabsContent>
       </Tabs>
