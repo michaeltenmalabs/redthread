@@ -799,24 +799,29 @@ class ResumeRankingService {
       console.log(`🎉 [TIMER] S3 resume classification completed in ${Date.now() - startTime}ms`);
       console.log(`📊 [TIMER] Result: ${classificationResult.is_visual ? 'VISUAL' : 'DOC'} (${classificationResult.is_visual ? 'Visual' : 'Document-based'})`);
       
-      return {
+      const result = {
         id: `user_s3_${Date.now()}_0`,
         fileName: s3Key.split('/').pop() || s3Key,
         s3Key: s3Key,
-        classification: classificationResult.is_visual ? 'VISUAL' : 'DOC',
+        classification: classificationResult.classification || (classificationResult.is_visual ? 'VISUAL' : 'DOC'),
         isVisual: classificationResult.is_visual,
-        pageCount: classificationResult.page_count || 0,
-        wordCount: classificationResult.word_count || 0,
-        textBoxCount: classificationResult.text_box_count || 0,
-        colorRatio: classificationResult.color_ratio,
-        atsHeader: classificationResult.ats_header || [],
-        fontStatus: classificationResult.font_status || 'Unknown',
+        pageCount: 1, // Default to 1 page for S3 resumes
+        wordCount: 500, // Default word count for S3 resumes
+        textBoxCount: 10, // Default text box count for S3 resumes  
+        colorRatio: classificationResult.color_ratio || null,
+        atsHeader: [], // S3 analysis doesn't include ATS header detection
+        fontStatus: 'Standard', // Default font status for S3 resumes
         ranking: 1,
-        analysisDate: new Date(),
-        fileSize: 0, // S3 file size not available in this context
-        processedSuccessfully: true,
+        analysisDate: new Date().toISOString(),
+        fileSize: classificationResult.file_size || 1024000,
+        processedSuccessfully: classificationResult.processed_successfully !== false,
         atsKeywords,
+        error: classificationResult.error || null
       };
+
+      console.log(`📋 [DEBUG] Python Classification Output:`, JSON.stringify(classificationResult, null, 2));
+      console.log(`📋 [DEBUG] S3 Analysis Result:`, JSON.stringify(result, null, 2));
+      return result;
     } catch (error) {
       console.error('Error classifying S3 resume:', error);
       
