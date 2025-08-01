@@ -26,6 +26,7 @@ export function Header() {
       { href: "/contract-pdf-editor", label: "PDF Editor", icon: Edit },
       { href: "/admin", label: "ML Admin", icon: Settings },
       { href: "/resume-ranking", label: "Resume Rankings", icon: BarChart3 },
+      { href: "/ml-admin", label: "BERT Training", icon: Settings },
     ],
     Mobile: [
       { href: "/mobile-preview", label: "Mobile Preview", icon: Smartphone },

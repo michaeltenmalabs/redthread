@@ -16,6 +16,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { z } from "zod";
 import { atsKeywordsService } from "./services/ats-keywords-service";
+import { mlService } from './services/ml-service';
 
 // Configure multer for file uploads
 const upload = multer({
@@ -835,6 +836,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching category keywords:", error);
       res.status(500).json({ error: "Failed to fetch category keywords" });
+    }
+  });
+
+  // ML Training API Routes
+  app.get("/api/ml/training-jobs", async (req, res) => {
+    try {
+      const jobs = mlService.getTrainingJobs();
+      res.json(jobs);
+    } catch (error) {
+      console.error("Error fetching training jobs:", error);
+      res.status(500).json({ error: "Failed to fetch training jobs" });
+    }
+  });
+
+  app.get("/api/ml/models", async (req, res) => {
+    try {
+      const models = mlService.getModels();
+      res.json(models);
+    } catch (error) {
+      console.error("Error fetching models:", error);
+      res.status(500).json({ error: "Failed to fetch models" });
+    }
+  });
+
+  app.post("/api/ml/train", upload.single('dataset'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No dataset file provided" });
+      }
+
+      const { modelName, scoreColumn, textColumn, trainingParams } = req.body;
+      
+      if (!modelName || !scoreColumn || !textColumn) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const parsedParams = JSON.parse(trainingParams);
+      const datasetBuffer = fs.readFileSync(req.file.path);
+
+      const jobId = await mlService.startTraining(
+        datasetBuffer,
+        modelName,
+        scoreColumn,
+        textColumn,
+        parsedParams
+      );
+
+      // Clean up uploaded file
+      fs.unlinkSync(req.file.path);
+
+      res.json({ jobId, message: "Training started successfully" });
+    } catch (error: any) {
+      console.error("Error starting training:", error);
+      res.status(500).json({ error: error.message || "Failed to start training" });
+    }
+  });
+
+  app.post("/api/ml/predict", async (req, res) => {
+    try {
+      const { modelId, text } = req.body;
+      
+      if (!modelId || !text) {
+        return res.status(400).json({ error: "Missing modelId or text" });
+      }
+
+      const result = await mlService.predict(modelId, text);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Error making prediction:", error);
+      res.status(500).json({ error: error.message || "Failed to make prediction" });
     }
   });
 

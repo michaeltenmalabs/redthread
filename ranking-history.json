@@ -1,65 +1,44 @@
 [
   {
-    "batchId": "batch_1754022558469",
+    "batchId": "batch_1754024285346",
     "resumeKeys": [
-      "resumes/1720725916130-DominiqueMcGann__20250721T223353.pdf",
-      "resumes/1721040482858-NataliaResume__20250721T224759.pdf",
-      "resumes/1720711551988-KEISHAREEBARNES__20250721T224346.pdf"
+      "resumes/1720649060160-ResumeHR__20250721T211054.pdf",
+      "resumes/1720654766355-CarlyWade__20250721T224427.pdf",
+      "resumes/1720866260249-SARAHROSENBERG__20250722T001250.pdf"
     ],
-    "startTime": "2025-08-01T04:29:18.007Z",
-    "completionTime": "2025-08-01T04:29:27.259Z",
-    "sampleSize": 3,
-    "avgScore": 100,
-    "topScore": 100,
-    "processingTimeMs": 9252
-  },
-  {
-    "batchId": "batch_1754022849109",
-    "resumeKeys": [
-      "resumes/1720759032338-SaniaSania__20250721T204742.pdf",
-      "resumes/1720647386787-resume__20250721T220154.pdf",
-      "resumes/1718164796765-MycurrentupdateIjeomajoanOdikamnoro__20250721T213234.pdf",
-      "resumes/1720699310106-AshleyMoyalResume2023__20250721T225347.pdf",
-      "resumes/1720655336234-OrnellaChuitcheuMoukam__20250721T222012.pdf",
-      "resumes/1720649259739-CVBastien2023__20250721T162241.pdf",
-      "resumes/1715623024764-locnguyenresume2024__20250721T232346.pdf",
-      "resumes/1715629709812-IvvyEleniCV.__20250721T221515.pdf",
-      "resumes/1720661118912-AndreaBolesResumeCustomerExperienceSpecialist__20250721T224254.pdf",
-      "resumes/1720656981138-GracieGarrett__20250721T212959.pdf"
-    ],
-    "startTime": "2025-08-01T04:34:08.542Z",
-    "completionTime": "2025-08-01T04:34:51.028Z",
-    "sampleSize": 10,
-    "avgScore": 90,
-    "topScore": 90,
-    "processingTimeMs": 42486
-  },
-  {
-    "batchId": "batch_1754023083069",
-    "resumeKeys": [
-      "resumes/1719675378755-NikkiRossChuResume__20250721T214158.pdf",
-      "resumes/1720720991912-ResumeIo.Gomez2024.pdf__20250721T185106.pdf",
-      "resumes/1720701321680-NewUploadedResume1__20250721T233317.pdf"
-    ],
-    "startTime": "2025-08-01T04:38:02.536Z",
-    "completionTime": "2025-08-01T04:38:14.748Z",
-    "sampleSize": 3,
-    "avgScore": 100,
-    "topScore": 100,
-    "processingTimeMs": 12212
-  },
-  {
-    "batchId": "batch_1754023096886",
-    "resumeKeys": [
-      "resumes/1720649964417-AmandaDann2024CV__20250721T223547.pdf",
-      "resumes/1715718687824-BackspaceIvy__20250721T211207.pdf",
-      "resumes/1720748754364-simranjeetKaur__20250721T215313.pdf"
-    ],
-    "startTime": "2025-08-01T04:38:16.283Z",
-    "completionTime": "2025-08-01T04:38:31.837Z",
+    "startTime": "2025-08-01T04:58:04.873Z",
+    "completionTime": "2025-08-01T04:58:14.154Z",
     "sampleSize": 3,
     "avgScore": 67,
     "topScore": 67,
-    "processingTimeMs": 15554
+    "processingTimeMs": 9281
+  },
+  {
+    "batchId": "batch_1754055479618",
+    "resumeKeys": [
+      "resumes/1720725901360-OssietaBrowne__20250721T211905.pdf",
+      "resumes/1720699310106-AshleyMoyalResume2023__20250721T225347.pdf",
+      "resumes/1718030491471-RoxanneCoInfluencerMarketingCoordinatorResume__20250721T212704.pdf"
+    ],
+    "startTime": "2025-08-01T13:37:59.116Z",
+    "completionTime": "2025-08-01T13:38:07.922Z",
+    "sampleSize": 3,
+    "avgScore": 67,
+    "topScore": 67,
+    "processingTimeMs": 8806
+  },
+  {
+    "batchId": "batch_1754055529616",
+    "resumeKeys": [
+      "resumes/1720714680020-CVBarnesResume2024__20250721T185831.pdf",
+      "resumes/1717162231360-zekioshabtomcv__20250721T230257.pdf",
+      "resumes/1716625097361-1708722480820MYRESUMECAMERAMANVIDEOEDITOR__20250721T162231.pdf"
+    ],
+    "startTime": "2025-08-01T13:38:49.159Z",
+    "completionTime": "2025-08-01T13:38:57.090Z",
+    "sampleSize": 3,
+    "avgScore": 100,
+    "topScore": 100,
+    "processingTimeMs": 7931
   }
 ]

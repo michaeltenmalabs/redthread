@@ -12,6 +12,7 @@ import ContractPDFEditor from "@/pages/contract-pdf-editor";
 import AdminPage from "@/pages/admin";
 import ResumeBuilder from "@/pages/resume-builder";
 import ResumeRanking from "@/pages/resume-ranking";
+import MLAdmin from "@/pages/ml-admin";
 
 import MobilePreview from "@/pages/mobile-preview";
 import MobilePreview2 from "@/pages/mobile-preview-2";
@@ -34,6 +35,7 @@ function Router() {
             <Route path="/admin" component={AdminPage} />
             <Route path="/resume-builder" component={ResumeBuilder} />
             <Route path="/resume-ranking" component={ResumeRanking} />
+            <Route path="/ml-admin" component={MLAdmin} />
 
             <Route component={NotFound} />
           </Switch>
