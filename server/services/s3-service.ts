@@ -1,4 +1,4 @@
-import { S3Client, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { Readable } from 'stream';
 
 if (!process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) {
@@ -166,6 +166,53 @@ export class S3Service {
 
     console.log(`Found ${allFiles.length} resume files in S3`);
     return allFiles;
+  }
+
+  /**
+   * Upload a resume file from local path to S3
+   */
+  async uploadResumeFromPath(localPath: string, s3Key: string): Promise<string> {
+    try {
+      const fs = require('fs');
+      const fileContent = fs.readFileSync(localPath);
+      
+      // Determine content type based on file extension
+      const ext = s3Key.toLowerCase().split('.').pop();
+      let contentType = 'application/octet-stream';
+      if (ext === 'pdf') contentType = 'application/pdf';
+      else if (ext === 'docx') contentType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      else if (ext === 'doc') contentType = 'application/msword';
+
+      const command = new PutObjectCommand({
+        Bucket: this.bucketName,
+        Key: s3Key,
+        Body: fileContent,
+        ContentType: contentType,
+      });
+
+      await s3Client.send(command);
+      return `https://${this.bucketName}.s3.${process.env.S3_REGION}.amazonaws.com/${s3Key}`;
+    } catch (error) {
+      console.error(`Error uploading resume ${s3Key}:`, error);
+      throw new Error(`Failed to upload resume to S3: ${error}`);
+    }
+  }
+
+  /**
+   * Delete a resume file from S3
+   */
+  async deleteResume(s3Key: string): Promise<void> {
+    try {
+      const command = new DeleteObjectCommand({
+        Bucket: this.bucketName,
+        Key: s3Key,
+      });
+
+      await s3Client.send(command);
+    } catch (error) {
+      console.error(`Error deleting resume ${s3Key}:`, error);
+      throw new Error(`Failed to delete resume from S3: ${error}`);
+    }
   }
 }
 

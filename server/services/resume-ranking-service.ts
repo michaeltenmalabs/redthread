@@ -745,6 +745,64 @@ class ResumeRankingService {
       return errorResume;
     }
   }
+
+  /**
+   * Classify a single S3 resume using the same pipeline as corpus analysis
+   */
+  async classifyS3Resume(s3Key: string, debugATSKeywords: boolean = false): Promise<ClassifiedResume> {
+    const timer = new Timer(`User resume classification`);
+    console.log(`🚀 [TIMER] Starting classification of S3 resume: ${s3Key} (T+${timer.elapsed()}ms)`);
+
+    try {
+      // Use the same pipeline as corpus analysis
+      const analysisResult = await this.analyzeResume(s3Key, debugATSKeywords);
+      
+      console.log(`🎉 [TIMER] S3 resume classification completed in ${timer.elapsed()}ms`);
+      console.log(`📊 [TIMER] Result: ${analysisResult.classification} (${analysisResult.isVisual ? 'Visual' : 'Document-based'})`);
+      
+      return {
+        id: `user_upload_${Date.now()}_0`,
+        fileName: s3Key.split('/').pop() || s3Key,
+        s3Key: s3Key,
+        classification: analysisResult.classification,
+        isVisual: analysisResult.isVisual,
+        pageCount: analysisResult.pageCount || 0,
+        wordCount: analysisResult.wordCount || 0,
+        textBoxCount: analysisResult.textBoxCount || 0,
+        colorRatio: analysisResult.colorRatio,
+        atsHeader: analysisResult.atsHeader || [],
+        fontStatus: 'Unknown',
+        atsExactMatches: analysisResult.atsExactMatches || 0,
+        atsSmartMatches: analysisResult.atsSmartMatches || 0,
+        fileSize: analysisResult.fileSize || 0,
+        rank: 1,
+        processedSuccessfully: true,
+        analysisDate: new Date().toISOString(),
+      };
+    } catch (error) {
+      console.error('Error classifying S3 resume:', error);
+      
+      return {
+        id: `user_upload_${Date.now()}_0`,
+        fileName: s3Key.split('/').pop() || s3Key,
+        s3Key: s3Key,
+        classification: 'ERROR',
+        isVisual: false,
+        pageCount: 0,
+        wordCount: 0,
+        textBoxCount: 0,
+        atsHeader: [],
+        fontStatus: 'Error',
+        atsExactMatches: 0,
+        atsSmartMatches: 0,
+        fileSize: 0,
+        rank: 0,
+        processedSuccessfully: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+        analysisDate: new Date().toISOString(),
+      };
+    }
+  }
 }
 
 export const resumeRankingService = ResumeRankingService.getInstance();

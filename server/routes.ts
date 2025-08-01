@@ -632,13 +632,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { debugATSKeywords = false } = req.body;
       
-      // Start classification of uploaded file
-      const result = await resumeRankingService.classifyUploadedResume(req.file, debugATSKeywords);
+      // Upload file to S3 first to use existing pipeline
+      const s3Key = `user-uploads/${Date.now()}_${req.file.originalname}`;
+      await s3Service.uploadResumeFromPath(req.file.path, s3Key);
       
-      // Clean up uploaded file
+      console.log(`📤 Uploaded to S3: ${s3Key}`);
+      
+      // Use existing S3 classification pipeline
+      const result = await resumeRankingService.classifyS3Resume(s3Key, debugATSKeywords);
+      
+      // Clean up local uploaded file
       fs.unlink(req.file.path, (err) => {
         if (err) console.error('Error deleting uploaded resume file:', err);
       });
+      
+      // Clean up S3 file after classification
+      setTimeout(async () => {
+        try {
+          await s3Service.deleteResume(s3Key);
+          console.log(`🗑️ Cleaned up S3 file: ${s3Key}`);
+        } catch (error) {
+          console.error('Error cleaning up S3 file:', error);
+        }
+      }, 5000); // Delete after 5 seconds
       
       res.json(result);
     } catch (error: any) {
