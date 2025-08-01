@@ -338,35 +338,7 @@ export default function ResumeRanking() {
           </Card>
         </TabsContent>
 
-        {/* Results Tab */}
-        <TabsContent value="results">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                Classification Results
-              </CardTitle>
-              <CardDescription>
-                View detailed analysis results from completed classifications
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {historyData?.history && historyData.history.length > 0 ? (
-                <div className="space-y-4">
-                  {historyData.history.map((batch: ClassificationHistory) => (
-                    <ClassificationResults key={batch.batchId} batch={batch} />
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p>No classification results yet.</p>
-                  <p className="text-sm">Run a classification analysis to see results here.</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+
 
         {/* Console Tab */}
         <TabsContent value="console">
