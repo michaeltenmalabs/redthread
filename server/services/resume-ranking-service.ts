@@ -377,6 +377,10 @@ class ResumeRankingService {
         visualResumes,
         docResumes
       };
+      
+      // Store results in cache for batch retrieval
+      this.rankingCache.set(batchId, classifiedResumes);
+      console.log(`🗄️ [TIMER] Cached ${classifiedResumes.length} results for batch ${batchId}`);
 
       // Update final progress
       rankingHistoryService.updateProgress({

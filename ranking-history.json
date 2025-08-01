@@ -12,5 +12,17 @@
     "avgScore": 100,
     "topScore": 100,
     "processingTimeMs": 12827
+  },
+  {
+    "batchId": "batch_1754058191300",
+    "resumeKeys": [
+      "resumes/1716668696672-EwanMcIntyreCVFILMPagesMay2024__20250721T225659.pdf"
+    ],
+    "startTime": "2025-08-01T14:23:10.878Z",
+    "completionTime": "2025-08-01T14:23:14.196Z",
+    "sampleSize": 1,
+    "avgScore": 100,
+    "topScore": 100,
+    "processingTimeMs": 3318
   }
 ]
