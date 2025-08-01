@@ -468,7 +468,16 @@ export default function ResumeRanking() {
                 </Label>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+                <Button 
+                  onClick={() => startClassification(1)}
+                  disabled={classifyMutation.isPending}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <FileText className="h-4 w-4" />
+                  Classify 1 Resume
+                </Button>
                 <Button 
                   onClick={() => startClassification(3)}
                   disabled={classifyMutation.isPending}

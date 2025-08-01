@@ -67,25 +67,28 @@ class ResumeRankingService {
    */
   async rankResumesSample(sampleSize: number = 10, debugATSKeywords: boolean = false): Promise<RankingBatch> {
     const startTime = Date.now();
-    console.log(`Starting visual classification for ${sampleSize} resumes...`);
+    console.log(`🚀 [TIMER] Starting visual classification for ${sampleSize} resumes... (T+0ms)`);
     
     try {
       // Get resume files from S3
+      const s3Timer = Date.now();
       const allFiles = await s3Service.listResumeFiles('', 1000);
-      console.log(`Found ${allFiles.length} total resumes in S3`);
+      console.log(`📁 [TIMER] Found ${allFiles.length} total resumes in S3 (T+${Date.now() - startTime}ms, S3 took ${Date.now() - s3Timer}ms)`);
       
       // Filter out already ranked resumes
+      const filterTimer = Date.now();
       const unrankedFiles = rankingHistoryService.filterUnrankedResumes(allFiles);
-      console.log(`${unrankedFiles.length} unranked resumes available`);
+      console.log(`🔍 [TIMER] ${unrankedFiles.length} unranked resumes available (filtering took ${Date.now() - filterTimer}ms)`);
       
       if (unrankedFiles.length === 0) {
         throw new Error('No unranked resumes available. All resumes in the corpus have been analyzed.');
       }
       
       // Take random sample from unranked resumes
+      const samplingTimer = Date.now();
       const shuffled = unrankedFiles.sort(() => 0.5 - Math.random());
       const sample = shuffled.slice(0, Math.min(sampleSize, unrankedFiles.length));
-      console.log(`Processing sample of ${sample.length} unranked resumes`);
+      console.log(`🎲 [TIMER] Processing sample of ${sample.length} unranked resumes (sampling took ${Date.now() - samplingTimer}ms, T+${Date.now() - startTime}ms)`);
       
       // Initialize progress tracking
       const batchId = `batch_${Date.now()}`;
@@ -96,7 +99,8 @@ class ResumeRankingService {
       // Process each resume
       for (let i = 0; i < sample.length; i++) {
         const file = sample[i];
-        console.log(`Classifying resume ${i + 1}/${sample.length}: ${file.key}`);
+        const resumeStartTime = Date.now();
+        console.log(`📄 [TIMER] Classifying resume ${i + 1}/${sample.length}: ${file.key} (T+${resumeStartTime - startTime}ms)`);
         
         // Update progress
         rankingHistoryService.updateProgress({
@@ -110,7 +114,10 @@ class ResumeRankingService {
         
         try {
           // Download resume from S3
+          const downloadTimer = Date.now();
           const buffer = await s3Service.downloadResumeFile(file.key);
+          console.log(`📥 [TIMER] Downloaded ${file.key} (${buffer.length} bytes) in ${Date.now() - downloadTimer}ms`);
+          
           const tempPath = path.join(process.cwd(), 'uploads', `temp_${Date.now()}_${path.basename(file.key)}`);
           
           // Ensure uploads directory exists
@@ -119,7 +126,9 @@ class ResumeRankingService {
             fs.mkdirSync(uploadsDir, { recursive: true });
           }
           
+          const writeTimer = Date.now();
           fs.writeFileSync(tempPath, buffer);
+          console.log(`💾 [TIMER] Wrote file to disk in ${Date.now() - writeTimer}ms`);
           
           // Update progress - analyzing
           rankingHistoryService.updateProgress({
@@ -132,12 +141,25 @@ class ResumeRankingService {
           const pythonScript = path.join(process.cwd(), 'server', 'python-scripts', 'visual_classifier.py');
           const command = `python3 "${pythonScript}" "${tempPath}"`;
           
-          console.log(`Running Python classification: ${command}`);
-          const { stdout, stderr } = await execAsync(command, { timeout: 30000 }); // 30 second timeout
-          console.log(`Python script completed for ${file.key}`);
+          const pythonTimer = Date.now();
+          console.log(`🐍 [TIMER] Running Python classification: ${command}`);
+          
+          let stdout, stderr;
+          try {
+            ({ stdout, stderr } = await execAsync(command, { timeout: 30000 })); // 30 second timeout
+            console.log(`✅ [TIMER] Python script completed for ${file.key} in ${Date.now() - pythonTimer}ms`);
+          } catch (error: any) {
+            if (error.signal === 'SIGTERM' || error.message.includes('timeout')) {
+              console.error(`⏰ [TIMER] Python script TIMEOUT after 30s for ${file.key}! (T+${Date.now() - startTime}ms)`);
+              throw new Error(`Python classification timed out after 30 seconds for ${file.key}. This may indicate a processing issue with the PDF file.`);
+            } else {
+              console.error(`❌ [TIMER] Python script ERROR for ${file.key} in ${Date.now() - pythonTimer}ms:`, error.message);
+              throw error;
+            }
+          }
           
           if (stdout) {
-            console.log(`Python stdout: ${stdout.substring(0, 200)}...`);
+            console.log(`📊 [TIMER] Python stdout: ${stdout.substring(0, 200)}...`);
           }
           
           if (stderr) {
@@ -154,40 +176,54 @@ class ResumeRankingService {
           let atsHeader: string[] = [];
           let fontStatus = 'UNKNOWN';
           if (path.extname(file.key).toLowerCase() === '.pdf') {
+            const pdfAnalysisTimer = Date.now();
+            console.log(`📋 [TIMER] Starting PDF analysis for ${file.key}`);
             try {
+              const textBoxTimer = Date.now();
               textBoxCount = await this.countTextBoxes(tempPath);
+              console.log(`📦 [TIMER] Text box count: ${textBoxCount} (took ${Date.now() - textBoxTimer}ms)`);
             } catch (error) {
-              console.warn(`Failed to count text boxes for ${file.key}:`, error);
+              console.warn(`❌ [TIMER] Failed to count text boxes for ${file.key}:`, error);
               textBoxCount = -1;
             }
             
             try {
+              const pageTimer = Date.now();
               pageCount = await this.countPages(tempPath);
+              console.log(`📑 [TIMER] Page count: ${pageCount} (took ${Date.now() - pageTimer}ms)`);
             } catch (error) {
-              console.warn(`Failed to count pages for ${file.key}:`, error);
+              console.warn(`❌ [TIMER] Failed to count pages for ${file.key}:`, error);
               pageCount = -1;
             }
             
             try {
+              const wordTimer = Date.now();
               wordCount = await this.countWords(tempPath);
+              console.log(`📝 [TIMER] Word count: ${wordCount} (took ${Date.now() - wordTimer}ms)`);
             } catch (error) {
-              console.warn(`Failed to count words for ${file.key}:`, error);
+              console.warn(`❌ [TIMER] Failed to count words for ${file.key}:`, error);
               wordCount = -1;
             }
             
             try {
+              const atsHeaderTimer = Date.now();
               atsHeader = await this.analyzeATSHeader(tempPath);
+              console.log(`🎯 [TIMER] ATS header analysis: ${atsHeader.length} items (took ${Date.now() - atsHeaderTimer}ms)`);
             } catch (error) {
-              console.warn(`Failed to analyze ATS header for ${file.key}:`, error);
+              console.warn(`❌ [TIMER] Failed to analyze ATS header for ${file.key}:`, error);
               atsHeader = [];
             }
             
             try {
+              const fontTimer = Date.now();
               fontStatus = await this.analyzeFonts(tempPath);
+              console.log(`🔤 [TIMER] Font analysis: ${fontStatus} (took ${Date.now() - fontTimer}ms)`);
             } catch (error) {
-              console.warn(`Failed to analyze fonts for ${file.key}:`, error);
+              console.warn(`❌ [TIMER] Failed to analyze fonts for ${file.key}:`, error);
               fontStatus = 'ERROR';
             }
+            
+            console.log(`📋 [TIMER] PDF analysis completed in ${Date.now() - pdfAnalysisTimer}ms`);
           }
           
           // Analyze ATS keywords if text is available
@@ -195,7 +231,9 @@ class ResumeRankingService {
           try {
             // Extract text from resume for keyword analysis
             if (tempPath && fs.existsSync(tempPath)) {
+              const textExtractionTimer = Date.now();
               const resumeText = await this.extractResumeText(tempPath);
+              console.log(`📄 [TIMER] Text extraction completed in ${Date.now() - textExtractionTimer}ms (${resumeText ? resumeText.length : 0} chars)`);
               
               if (debugATSKeywords) {
                 console.log(`\n=== DEBUG: RAW RESUME TEXT FOR ${file.key} ===`);
@@ -205,6 +243,7 @@ class ResumeRankingService {
               }
               
               if (resumeText && resumeText.trim()) {
+                const atsTimer = Date.now();
                 if (debugATSKeywords) {
                   console.log(`\n=== DEBUG: ATS KEYWORDS API INPUT FOR ${file.key} ===`);
                   console.log(`Input text: "${resumeText.substring(0, 200)}..."`);
@@ -213,6 +252,7 @@ class ResumeRankingService {
                 }
                 
                 const keywordAnalysis = atsKeywordsJSONService.analyzeKeywords(resumeText, debugATSKeywords);
+                console.log(`🔍 [TIMER] ATS keyword analysis completed in ${Date.now() - atsTimer}ms`);
                 atsKeywords = {
                   exactMatches: keywordAnalysis.exactMatches,
                   smartMatches: keywordAnalysis.smartMatches,
@@ -273,9 +313,12 @@ class ResumeRankingService {
           // Clean up temp file
           fs.unlinkSync(tempPath);
           
+          console.log(`🏁 [TIMER] Resume ${i + 1}/${sample.length} completed in ${Date.now() - resumeStartTime}ms (total: T+${Date.now() - startTime}ms)`);
+          
         } catch (error) {
-          console.error(`Failed to classify resume ${file.key}:`, error);
-          console.error(`Error details:`, {
+          const errorTime = Date.now() - resumeStartTime;
+          console.error(`❌ [TIMER] Failed to classify resume ${file.key} after ${errorTime}ms:`, error);
+          console.error(`📋 [TIMER] Error details:`, {
             message: error instanceof Error ? error.message : String(error),
             code: (error as any)?.code,
             killed: (error as any)?.killed,
@@ -359,8 +402,8 @@ class ResumeRankingService {
       
       rankingHistoryService.addRankingEntry(historyEntry);
       
-      console.log(`Classification completed in ${batch.processingTimeMs}ms`);
-      console.log(`Results: ${visualCount} Visual (${visualPercentage}%), ${docCount} Document-based`);
+      console.log(`🎉 [TIMER] Classification batch completed in ${batch.processingTimeMs}ms`);
+      console.log(`📊 [TIMER] Results: ${visualCount} Visual (${visualPercentage}%), ${docCount} Document-based, ${errorCount} errors`);
       
       return batch;
 
