@@ -1,391 +1,218 @@
-import { db } from '../db';
-import { sql, count, ilike, and, eq } from 'drizzle-orm';
-import { atsKeywords, atsKeywordSources, type ATSKeyword, type ATSKeywordSource } from '@shared/schema';
-import fs from 'fs';
-import path from 'path';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { parse } from 'csv-parse/sync';
 
-interface ATSKeywordImportOptions {
-  fileName: string;
-  targetColumn: string;
-  sourceName: string;
-  description?: string;
-  category?: string;
-}
-
-interface ATSKeywordSearchResult {
-  keywords: Array<{
-    id: number;
-    keyword: string;
-    category?: string;
-    source_table?: string;
-    context?: string;
-    frequency?: string;
-  }>;
-  total_count: number;
+export interface KeywordAnalysisResult {
+  exactMatches: Record<string, number>;
+  smartMatches: Record<string, number>;
+  detailedMatches: {
+    exactMatches: Record<string, string[]>;
+    smartMatches: Record<string, string[]>;
+  };
+  totalExactMatches: number;
+  totalSmartMatches: number;
 }
 
 export class ATSKeywordsService {
+  private keywords: Map<string, string[]> = new Map();
   
-  async createKeywordTables(): Promise<void> {
-    try {
-      // Create ATS keywords table
-      await db.execute(sql`
-        CREATE TABLE IF NOT EXISTS ats_keywords (
-          id SERIAL PRIMARY KEY,
-          keyword VARCHAR(255) NOT NULL,
-          category VARCHAR(100),
-          source_table VARCHAR(100),
-          source_column VARCHAR(100),
-          context TEXT,
-          frequency VARCHAR(50),
-          created_at TIMESTAMP DEFAULT NOW(),
-          updated_at TIMESTAMP DEFAULT NOW()
-        )
-      `);
-
-      // Create ATS keyword sources tracking table
-      await db.execute(sql`
-        CREATE TABLE IF NOT EXISTS ats_keyword_sources (
-          id SERIAL PRIMARY KEY,
-          source_name VARCHAR(255) NOT NULL,
-          file_name VARCHAR(255),
-          target_column VARCHAR(100) NOT NULL,
-          description TEXT,
-          records_imported VARCHAR(50),
-          import_status VARCHAR(50) DEFAULT 'pending',
-          created_at TIMESTAMP DEFAULT NOW()
-        )
-      `);
-
-      // Create indexes for better search performance
-      await db.execute(sql`
-        CREATE INDEX IF NOT EXISTS idx_ats_keywords_keyword ON ats_keywords(keyword);
-      `);
-      
-      await db.execute(sql`
-        CREATE INDEX IF NOT EXISTS idx_ats_keywords_category ON ats_keywords(category);
-      `);
-
-      console.log('ATS Keywords tables created successfully');
-    } catch (error) {
-      console.error('Error creating ATS Keywords tables:', error);
-      throw error;
-    }
+  constructor() {
+    this.loadKeywords();
   }
-
-  async importKeywordsFromSQL(options: ATSKeywordImportOptions): Promise<{
-    success: boolean;
-    message: string;
-    recordsImported: number;
-  }> {
+  
+  private loadKeywords() {
     try {
-      const { fileName, targetColumn, sourceName, description, category } = options;
+      // Load CSV from attached assets
+      const csvPath = join(process.cwd(), 'attached_assets', 'ATS Keywords - Values Only_1754014364258.csv');
+      const csvContent = readFileSync(csvPath, 'utf8');
       
-      // Check if file exists in multiple possible locations
-      let filePath = '';
-      const possiblePaths = [
-        path.join(process.cwd(), 'attached_assets', fileName),
-        path.join(process.cwd(), 'attached_assets', 'db_29_3_mysql', fileName)
-      ];
+      const records = parse(csvContent, {
+        columns: true,
+        skip_empty_lines: true,
+        trim: true,
+      });
       
-      for (const possiblePath of possiblePaths) {
-        if (fs.existsSync(possiblePath)) {
-          filePath = possiblePath;
-          break;
-        }
-      }
+      // Initialize categories
+      const categories = ['Technology Skills', 'Skills', 'Knowledge', 'Abilities'];
+      categories.forEach(category => {
+        this.keywords.set(category, []);
+      });
       
-      if (!filePath) {
-        throw new Error(`SQL file not found: ${fileName}. Checked: ${possiblePaths.join(', ')}`);
-      }
-
-      // Record the import attempt
-      const [sourceRecord] = await db.insert(atsKeywordSources).values({
-        source_name: sourceName,
-        file_name: fileName,
-        target_column: targetColumn,
-        description: description || `Importing ATS keywords from ${fileName}`,
-        import_status: 'processing'
-      }).returning();
-
-      // Read and execute the SQL file to temporary table first
-      const sqlContent = fs.readFileSync(filePath, 'utf8');
-      const convertedSql = this.convertMySQLToPostgreSQL(sqlContent);
-      
-      try {
-        // Execute the SQL to create/populate the source table
-        await db.execute(sql.raw(convertedSql));
-        
-        // Extract the table name from the SQL content
-        const tableNameMatch = convertedSql.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?(\w+)["`]?/i);
-        const tableName = tableNameMatch ? tableNameMatch[1] : null;
-        
-        if (!tableName) {
-          throw new Error('Could not determine table name from SQL file');
-        }
-
-        // Special handling for work_styles table - extract element names from content model reference
-        let extractQuery = '';
-        if (tableName === 'work_styles' && targetColumn.toLowerCase().includes('element')) {
-          extractQuery = `
-            SELECT DISTINCT cmr.element_name as keyword_value
-            FROM "${tableName}" ws
-            JOIN content_model_reference cmr ON ws.element_id = cmr.element_id
-            WHERE cmr.element_name IS NOT NULL 
-            AND TRIM(cmr.element_name) != ''
-          `;
-        } else {
-          extractQuery = `
-            SELECT DISTINCT "${targetColumn}" as keyword_value
-            FROM "${tableName}" 
-            WHERE "${targetColumn}" IS NOT NULL 
-            AND TRIM("${targetColumn}") != ''
-          `;
-        }
-        
-        const extractResult = await db.execute(sql.raw(extractQuery));
-        const extractRows = Array.isArray(extractResult) ? extractResult : [];
-
-        // Insert keywords into ATS keywords table
-        let recordsImported = 0;
-        for (const row of extractRows) {
-          const keywordValue = (row as any).keyword_value;
-          if (keywordValue && typeof keywordValue === 'string') {
-            try {
-              await db.insert(atsKeywords).values({
-                keyword: keywordValue.trim(),
-                category: category || 'General',
-                source_table: tableName,
-                source_column: targetColumn,
-                context: `Imported from ${sourceName}`,
-              }).onConflictDoNothing();
-              recordsImported++;
-            } catch (insertError) {
-              console.warn(`Failed to insert keyword: ${keywordValue}`, insertError);
-            }
+      // Process each row and collect keywords by category
+      records.forEach((record: any) => {
+        categories.forEach(category => {
+          const keyword = record[category];
+          if (keyword && keyword.trim()) {
+            const keywordArray = this.keywords.get(category) || [];
+            keywordArray.push(keyword.trim());
+            this.keywords.set(category, keywordArray);
           }
-        }
-
-        // Update source record with success
-        await db.update(atsKeywordSources)
-          .set({
-            records_imported: recordsImported.toString(),
-            import_status: 'completed'
-          })
-          .where(sql`id = ${sourceRecord.id}`);
-
-        return {
-          success: true,
-          message: `Successfully imported ${recordsImported} keywords from ${fileName}`,
-          recordsImported
-        };
-
-      } catch (sqlError) {
-        // Update source record with failure
-        await db.update(atsKeywordSources)
-          .set({
-            import_status: 'failed'
-          })
-          .where(sql`id = ${sourceRecord.id}`);
+        });
+      });
+      
+      console.log('ATS Keywords loaded successfully:');
+      categories.forEach(category => {
+        const count = this.keywords.get(category)?.length || 0;
+        console.log(`- ${category}: ${count} keywords`);
+      });
+      
+    } catch (error) {
+      console.error('Error loading ATS keywords:', error);
+      throw new Error('Failed to load ATS keywords database');
+    }
+  }
+  
+  analyzeResume(resumeText: string): KeywordAnalysisResult {
+    const result: KeywordAnalysisResult = {
+      exactMatches: {},
+      smartMatches: {},
+      detailedMatches: {
+        exactMatches: {},
+        smartMatches: {},
+      },
+      totalExactMatches: 0,
+      totalSmartMatches: 0,
+    };
+    
+    // Normalize resume text for analysis
+    const normalizedResume = resumeText.toLowerCase();
+    
+    // Analyze each category
+    for (const [category, keywords] of Array.from(this.keywords.entries())) {
+      result.exactMatches[category] = 0;
+      result.smartMatches[category] = 0;
+      result.detailedMatches.exactMatches[category] = [];
+      result.detailedMatches.smartMatches[category] = [];
+      
+      keywords.forEach((keyword: string) => {
+        const normalizedKeyword = keyword.toLowerCase();
         
-        throw sqlError;
-      }
-
-    } catch (error: any) {
-      console.error('Error importing ATS keywords:', error);
-      return {
-        success: false,
-        message: error.message || 'Failed to import ATS keywords',
-        recordsImported: 0
-      };
-    }
-  }
-
-  private convertMySQLToPostgreSQL(mysqlSql: string): string {
-    let converted = mysqlSql;
-
-    // Remove MySQL-specific syntax
-    converted = converted.replace(/ENGINE=\w+/gi, '');
-    converted = converted.replace(/DEFAULT CHARSET=\w+/gi, '');
-    converted = converted.replace(/AUTO_INCREMENT=\d+/gi, '');
-    converted = converted.replace(/COLLATE=\w+/gi, '');
-    
-    // Convert data types
-    converted = converted.replace(/\bINT\b(?!\s*\()/gi, 'INTEGER');
-    converted = converted.replace(/\bINT\(\d+\)/gi, 'INTEGER');
-    converted = converted.replace(/\bTEXT\b/gi, 'TEXT');
-    converted = converted.replace(/\bVARCHAR\(/gi, 'VARCHAR(');
-    converted = converted.replace(/\bDECIMAL\(/gi, 'DECIMAL(');
-    converted = converted.replace(/\bFLOAT\b/gi, 'REAL');
-    converted = converted.replace(/\bDOUBLE\b/gi, 'DOUBLE PRECISION');
-    
-    // Convert AUTO_INCREMENT to SERIAL
-    converted = converted.replace(/(\w+)\s+INT\s+AUTO_INCREMENT/gi, '$1 SERIAL');
-    
-    // Remove MySQL-specific key definitions
-    converted = converted.replace(/,\s*KEY\s+`\w+`\s*\([^)]+\)/gi, '');
-    converted = converted.replace(/,\s*UNIQUE\s+KEY\s+`\w+`\s*\([^)]+\)/gi, '');
-    
-    // Convert backticks to double quotes
-    converted = converted.replace(/`([^`]+)`/g, '"$1"');
-    
-    // Handle IF NOT EXISTS
-    converted = converted.replace(/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS/gi, 'CREATE TABLE IF NOT EXISTS');
-    
-    return converted;
-  }
-
-  async searchKeywords(options: {
-    query?: string;
-    category?: string;
-    page?: number;
-    pageSize?: number;
-  }): Promise<ATSKeywordSearchResult> {
-    try {
-      const { query = '', category = '', page = 1, pageSize = 50 } = options;
-      
-      let whereConditions: any[] = [];
-      
-      if (query && query.trim() !== '') {
-        whereConditions.push(ilike(atsKeywords.keyword, `%${query}%`));
-      }
-      
-      if (category && category.trim() !== '' && category !== 'all') {
-        whereConditions.push(eq(atsKeywords.category, category));
-      }
-      
-      const whereClause = whereConditions.length > 0 ? and(...whereConditions) : undefined;
-      
-      // Get total count
-      const countResult = await db
-        .select({ count: count() })
-        .from(atsKeywords)
-        .where(whereClause);
-      const totalCount = countResult[0]?.count || 0;
-      
-      // Get paginated results
-      const offset = (page - 1) * pageSize;
-      const dataResult = await db
-        .select()
-        .from(atsKeywords)
-        .where(whereClause)
-        .orderBy(atsKeywords.keyword)
-        .limit(pageSize)
-        .offset(offset);
-      
-      console.log('Search keywords debug:', {
-        query,
-        category,
-        totalCount,
-        resultsCount: dataResult.length
+        // EXACT MATCH: Check if keyword appears exactly in the resume
+        if (this.hasExactMatch(normalizedResume, normalizedKeyword)) {
+          result.exactMatches[category]++;
+          result.detailedMatches.exactMatches[category].push(keyword);
+        }
+        
+        // SMART MATCH: Check for variations, synonyms, abbreviations
+        else if (this.hasSmartMatch(normalizedResume, normalizedKeyword)) {
+          result.smartMatches[category]++;
+          result.detailedMatches.smartMatches[category].push(keyword);
+        }
       });
-      
-      return {
-        keywords: dataResult.map(row => ({
-          id: row.id,
-          keyword: row.keyword,
-          category: row.category,
-          source_table: row.source_table,
-          context: row.context,
-          frequency: row.frequency,
-        })),
-        total_count: totalCount
-      };
-      
-    } catch (error: any) {
-      console.error('Error searching ATS keywords:', error);
-      return {
-        keywords: [],
-        total_count: 0
-      };
     }
+    
+    // Calculate totals
+    result.totalExactMatches = Object.values(result.exactMatches).reduce((sum, count) => sum + count, 0);
+    result.totalSmartMatches = Object.values(result.smartMatches).reduce((sum, count) => sum + count, 0);
+    
+    return result;
   }
-
-  async getImportHistory(): Promise<Array<{
-    id: number;
-    source_name: string;
-    file_name: string;
-    target_column: string;
-    records_imported: string;
-    import_status: string;
-    created_at: Date;
-  }>> {
-    try {
-      const result = await db.execute(sql`
-        SELECT id, source_name, file_name, target_column, records_imported, import_status, created_at
-        FROM ats_keyword_sources 
-        ORDER BY created_at DESC
-      `);
-      
-      const rows = Array.isArray(result) ? result : [];
-      return rows.map(row => ({
-        id: (row as any).id,
-        source_name: (row as any).source_name,
-        file_name: (row as any).file_name,
-        target_column: (row as any).target_column,
-        records_imported: (row as any).records_imported || '0',
-        import_status: (row as any).import_status,
-        created_at: (row as any).created_at,
-      }));
-      
-    } catch (error) {
-      console.error('Error getting import history:', error);
-      return [];
-    }
+  
+  private hasExactMatch(resumeText: string, keyword: string): boolean {
+    // Create word boundaries to ensure exact word matching
+    const regex = new RegExp(`\\b${this.escapeRegExp(keyword)}\\b`, 'i');
+    return regex.test(resumeText);
   }
-
-  async getKeywordStats(): Promise<{
-    total_keywords: number;
-    categories: Array<{ category: string; count: number }>;
-    recent_imports: number;
-  }> {
-    try {
-      // Get total keywords using Drizzle
-      const totalResult = await db.select({ count: count() }).from(atsKeywords);
-      const totalKeywords = totalResult[0]?.count || 0;
+  
+  private hasSmartMatch(resumeText: string, keyword: string): boolean {
+    // Smart matching includes:
+    // 1. Partial matches for compound terms
+    // 2. Common abbreviations
+    // 3. Technology variations
+    
+    // Handle compound keywords (e.g., "Microsoft Excel" -> check for "Excel")
+    if (keyword.includes(' ')) {
+      const words = keyword.split(' ');
+      const significantWords = words.filter(word => 
+        word.length > 2 && 
+        !['and', 'the', 'for', 'of', 'in', 'software', 'system'].includes(word)
+      );
       
-      // Get categories with counts
-      const categoriesResult = await db
-        .select({ 
-          category: atsKeywords.category, 
-          count: count(atsKeywords.id) 
-        })
-        .from(atsKeywords)
-        .where(sql`${atsKeywords.category} IS NOT NULL`)
-        .groupBy(atsKeywords.category)
-        .orderBy(sql`count DESC`);
-      
-      // Get recent imports (last 24 hours)
-      const recentResult = await db
-        .select({ count: count() })
-        .from(atsKeywordSources)
-        .where(sql`${atsKeywordSources.createdAt} > NOW() - INTERVAL '24 hours'`);
-      const recentImports = recentResult[0]?.count || 0;
-      
-      console.log('Keyword stats debug:', {
-        totalKeywords,
-        categoriesCount: categoriesResult.length,
-        recentImports
-      });
-      
-      return {
-        total_keywords: totalKeywords,
-        categories: categoriesResult.map(row => ({
-          category: row.category || '',
-          count: row.count
-        })),
-        recent_imports: recentImports
-      };
-      
-    } catch (error) {
-      console.error('Error getting keyword stats:', error);
-      return {
-        total_keywords: 0,
-        categories: [],
-        recent_imports: 0
-      };
+      if (significantWords.some(word => this.hasExactMatch(resumeText, word))) {
+        return true;
+      }
     }
+    
+    // Common abbreviations and variations
+    const smartVariations = this.getSmartVariations(keyword);
+    return smartVariations.some(variation => this.hasExactMatch(resumeText, variation));
+  }
+  
+  private getSmartVariations(keyword: string): string[] {
+    const variations: string[] = [];
+    const lower = keyword.toLowerCase();
+    
+    // Technology abbreviations
+    const techAbbreviations: Record<string, string[]> = {
+      'javascript': ['js'],
+      'typescript': ['ts'],
+      'python': ['py'],
+      'microsoft': ['ms'],
+      'adobe': ['adobe'],
+      'structured query language': ['sql'],
+      'hypertext markup language': ['html'],
+      'cascading style sheets': ['css'],
+      'amazon web services': ['aws'],
+      'application programming interface': ['api'],
+      'user interface': ['ui'],
+      'user experience': ['ux'],
+      'machine learning': ['ml'],
+      'artificial intelligence': ['ai'],
+      'customer relationship management': ['crm'],
+      'enterprise resource planning': ['erp'],
+      'human resources': ['hr'],
+      'quality assurance': ['qa'],
+      'search engine optimization': ['seo'],
+    };
+    
+    // Check for abbreviations
+    for (const [full, abbrevs] of Object.entries(techAbbreviations)) {
+      if (lower.includes(full)) {
+        variations.push(...abbrevs);
+      }
+      if (abbrevs.includes(lower)) {
+        variations.push(full);
+      }
+    }
+    
+    // Common software variations
+    if (lower.includes('microsoft') && lower.includes('office')) {
+      variations.push('ms office', 'office suite');
+    }
+    
+    if (lower.includes('adobe') && lower.includes('creative')) {
+      variations.push('creative suite', 'creative cloud');
+    }
+    
+    // Programming language variations
+    if (lower.includes('c++')) {
+      variations.push('cpp', 'c plus plus');
+    }
+    
+    if (lower.includes('c#')) {
+      variations.push('csharp', 'c sharp');
+    }
+    
+    return variations;
+  }
+  
+  private escapeRegExp(string: string): string {
+    // Escape special regex characters
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+  
+  getKeywordsByCategory(category: string): string[] {
+    return this.keywords.get(category) || [];
+  }
+  
+  getAllCategories(): string[] {
+    return Array.from(this.keywords.keys());
+  }
+  
+  getTotalKeywords(): number {
+    return Array.from(this.keywords.values()).reduce((total, keywords) => total + keywords.length, 0);
   }
 }
 
+// Singleton instance
 export const atsKeywordsService = new ATSKeywordsService();

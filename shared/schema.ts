@@ -406,3 +406,6 @@ export const atsKeywordSources = pgTable("ats_keyword_sources", {
 // ATS Keywords types
 export type ATSKeyword = typeof atsKeywords.$inferSelect;
 export type ATSKeywordSource = typeof atsKeywordSources.$inferSelect;
+
+// Export ATS Keywords Analysis schema
+export * from "./ats-keywords-schema";

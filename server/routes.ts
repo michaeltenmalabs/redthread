@@ -15,6 +15,7 @@ import multer from "multer";
 import * as fs from "fs";
 import * as path from "path";
 import { z } from "zod";
+import { atsKeywordsService } from "./services/ats-keywords-service";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -772,6 +773,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
 
+
+  // ATS Keywords Analysis Endpoints
+  app.post("/api/ats-keywords/analyze", async (req, res) => {
+    try {
+      const { resumeText } = req.body;
+      
+      if (!resumeText || typeof resumeText !== 'string') {
+        return res.status(400).json({ error: "Resume text is required" });
+      }
+      
+      const analysis = atsKeywordsService.analyzeResume(resumeText);
+      
+      res.json({
+        success: true,
+        analysis
+      });
+    } catch (error) {
+      console.error("Error analyzing ATS keywords:", error);
+      res.status(500).json({ error: "Failed to analyze ATS keywords" });
+    }
+  });
+  
+  app.get("/api/ats-keywords/categories", async (req, res) => {
+    try {
+      const categories = atsKeywordsService.getAllCategories();
+      const categoryStats: Record<string, any> = {};
+      
+      categories.forEach(category => {
+        const keywords = atsKeywordsService.getKeywordsByCategory(category);
+        categoryStats[category] = {
+          count: keywords.length,
+          examples: keywords.slice(0, 5), // First 5 as examples
+        };
+      });
+      
+      res.json({
+        totalKeywords: atsKeywordsService.getTotalKeywords(),
+        categories: categoryStats
+      });
+    } catch (error) {
+      console.error("Error fetching ATS keyword categories:", error);
+      res.status(500).json({ error: "Failed to fetch ATS keyword categories" });
+    }
+  });
+  
+  app.get("/api/ats-keywords/category/:category", async (req, res) => {
+    try {
+      const category = req.params.category;
+      const keywords = atsKeywordsService.getKeywordsByCategory(category);
+      
+      if (keywords.length === 0) {
+        return res.status(404).json({ error: "Category not found" });
+      }
+      
+      res.json({
+        category,
+        keywords,
+        count: keywords.length
+      });
+    } catch (error) {
+      console.error("Error fetching category keywords:", error);
+      res.status(500).json({ error: "Failed to fetch category keywords" });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;

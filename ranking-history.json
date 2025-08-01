@@ -1,16 +1,1 @@
-[
-  {
-    "batchId": "batch_1753933017825",
-    "resumeKeys": [
-      "resumes/1720678457170-CSResumeforNancyBende__20250721T205311.pdf",
-      "resumes/1720659159092-ResumeAyendaArigu2024__20250721T231129.pdf",
-      "resumes/1720894366339-MelinaMammasCV2024__20250721T205908.pdf"
-    ],
-    "startTime": "2025-07-31T03:36:57.669Z",
-    "completionTime": "2025-07-31T03:37:03.514Z",
-    "sampleSize": 3,
-    "avgScore": 100,
-    "topScore": 100,
-    "processingTimeMs": 5845
-  }
-]
+[]
