@@ -540,8 +540,16 @@ function ClassificationTable({ batchId }: { batchId: string }) {
           {allResumes.map((resume: ClassifiedResume) => (
             <TableRow key={resume.id}>
               <TableCell className="font-medium">#{resume.ranking}</TableCell>
-              <TableCell className="max-w-xs truncate" title={resume.fileName}>
-                {resume.fileName.length > 30 ? `${resume.fileName.substring(0, 30)}...` : resume.fileName}
+              <TableCell className="max-w-xs">
+                <a 
+                  href={`https://redthread-resume-corpus.s3.us-east-1.amazonaws.com/${encodeURIComponent(resume.s3Key)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:text-blue-800 hover:underline truncate block"
+                  title={`Open ${resume.fileName} in new tab`}
+                >
+                  {resume.fileName.length > 30 ? `${resume.fileName.substring(0, 30)}...` : resume.fileName}
+                </a>
               </TableCell>
               <TableCell className="text-center">
                 <Badge 
