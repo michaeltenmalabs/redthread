@@ -1,5 +1,6 @@
 import { S3Client, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { Readable } from 'stream';
+import fs from 'fs';
 
 if (!process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) {
   throw new Error('AWS credentials not configured');
@@ -173,7 +174,6 @@ export class S3Service {
    */
   async uploadResumeFromPath(localPath: string, s3Key: string): Promise<string> {
     try {
-      const fs = require('fs');
       const fileContent = fs.readFileSync(localPath);
       
       // Determine content type based on file extension
