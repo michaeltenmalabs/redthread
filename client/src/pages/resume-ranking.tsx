@@ -704,7 +704,7 @@ export default function ResumeRanking() {
         {/* Results Tab */}
         <TabsContent value="results">
           {historyData?.history && historyData.history.length > 0 ? (
-            <ClassificationResults batch={historyData.history[0]} />
+            <ClassificationTable batchId={historyData.history[0].batchId} />
           ) : (
             <Card>
               <CardHeader>
