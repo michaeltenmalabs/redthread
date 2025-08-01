@@ -65,6 +65,35 @@ export class S3Service {
   }
 
   /**
+   * Download a resume file from S3 to local temp file for processing
+   */
+  async downloadResumeForProcessing(key: string): Promise<string> {
+    try {
+      // Handle full S3 URLs by extracting the key
+      let s3Key = key;
+      if (key.startsWith('https://') || key.startsWith('http://')) {
+        const url = new URL(key);
+        s3Key = url.pathname.substring(1); // Remove leading slash
+      }
+      
+      const buffer = await this.downloadResumeFile(s3Key);
+      
+      // Create temp file path
+      const tempDir = '/tmp';
+      const filename = s3Key.split('/').pop() || 'temp-resume';
+      const tempPath = `${tempDir}/${Date.now()}_${filename}`;
+      
+      // Write buffer to temp file
+      fs.writeFileSync(tempPath, buffer);
+      
+      return tempPath;
+    } catch (error) {
+      console.error(`Error downloading S3 file for processing: ${key}`, error);
+      throw new Error(`Failed to download resume for processing: ${error}`);
+    }
+  }
+
+  /**
    * Download a single resume file from S3
    */
   async downloadResumeFile(key: string): Promise<Buffer> {

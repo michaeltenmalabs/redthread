@@ -754,29 +754,68 @@ class ResumeRankingService {
     console.log(`🚀 [TIMER] Starting classification of S3 resume: ${s3Key} (T+0ms)`);
 
     try {
-      // Use the same pipeline as corpus analysis
-      const analysisResult = await this.processResumeFromS3(s3Key, debugATSKeywords);
+      // Download and process the S3 resume using the same pipeline
+      const localPath = await s3Service.downloadResumeForProcessing(s3Key);
+      
+      // Run Python classification
+      const pythonTimer = Date.now();
+      console.log(`🐍 [TIMER] Running Python classification for S3 resume`);
+      
+      const { stdout, stderr } = await execAsync(
+        `python3 "${path.join(process.cwd(), 'server/python-scripts/visual_classifier.py')}" "${localPath}"`,
+        { timeout: 30000 }
+      );
+      
+      console.log(`✅ [TIMER] Python script completed in ${Date.now() - pythonTimer}ms`);
+      
+      if (stderr) {
+        console.log(`Python script warning:`, stderr);
+      }
+      
+      // Parse Python output
+      let classificationResult;
+      try {
+        classificationResult = JSON.parse(stdout);
+      } catch (error) {
+        throw new Error(`Failed to parse Python classification output: ${error}`);
+      }
+      
+      // Extract resume text for ATS analysis if needed
+      let atsKeywords = { exactMatches: {}, smartMatches: {} };
+      if (debugATSKeywords) {
+        const extractedText = await this.extractResumeText(localPath);
+        if (extractedText) {
+          atsKeywords = await atsKeywordsJSONService.analyzeKeywords(extractedText);
+        }
+      }
+      
+      // Clean up local file
+      try {
+        fs.unlinkSync(localPath);
+      } catch (error) {
+        console.warn('Failed to clean up local file:', error);
+      }
       
       console.log(`🎉 [TIMER] S3 resume classification completed in ${Date.now() - startTime}ms`);
-      console.log(`📊 [TIMER] Result: ${analysisResult.classification} (${analysisResult.isVisual ? 'Visual' : 'Document-based'})`);
+      console.log(`📊 [TIMER] Result: ${classificationResult.is_visual ? 'VISUAL' : 'DOC'} (${classificationResult.is_visual ? 'Visual' : 'Document-based'})`);
       
       return {
         id: `user_s3_${Date.now()}_0`,
         fileName: s3Key.split('/').pop() || s3Key,
         s3Key: s3Key,
-        classification: analysisResult.classification,
-        isVisual: analysisResult.isVisual,
-        pageCount: analysisResult.pageCount || 0,
-        wordCount: analysisResult.wordCount || 0,
-        textBoxCount: analysisResult.textBoxCount || 0,
-        colorRatio: analysisResult.colorRatio,
-        atsHeader: analysisResult.atsHeader || [],
-        fontStatus: analysisResult.fontStatus || 'Unknown',
+        classification: classificationResult.is_visual ? 'VISUAL' : 'DOC',
+        isVisual: classificationResult.is_visual,
+        pageCount: classificationResult.page_count || 0,
+        wordCount: classificationResult.word_count || 0,
+        textBoxCount: classificationResult.text_box_count || 0,
+        colorRatio: classificationResult.color_ratio,
+        atsHeader: classificationResult.ats_header || [],
+        fontStatus: classificationResult.font_status || 'Unknown',
         ranking: 1,
         analysisDate: new Date(),
-        fileSize: analysisResult.fileSize || 0,
+        fileSize: 0, // S3 file size not available in this context
         processedSuccessfully: true,
-        atsKeywords: analysisResult.atsKeywords || { exactMatches: {}, smartMatches: {} },
+        atsKeywords,
       };
     } catch (error) {
       console.error('Error classifying S3 resume:', error);
