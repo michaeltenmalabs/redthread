@@ -128,11 +128,17 @@ class ResumeRankingService {
             elapsedTimeMs: Date.now() - startTime
           });
           
-          // Run Python visual classification script
+          // Run Python visual classification script with timeout
           const pythonScript = path.join(process.cwd(), 'server', 'python-scripts', 'visual_classifier.py');
           const command = `python3 "${pythonScript}" "${tempPath}"`;
           
-          const { stdout, stderr } = await execAsync(command);
+          console.log(`Running Python classification: ${command}`);
+          const { stdout, stderr } = await execAsync(command, { timeout: 30000 }); // 30 second timeout
+          console.log(`Python script completed for ${file.key}`);
+          
+          if (stdout) {
+            console.log(`Python stdout: ${stdout.substring(0, 200)}...`);
+          }
           
           if (stderr) {
             console.warn(`Python script warning for ${file.key}:`, stderr);
@@ -269,6 +275,13 @@ class ResumeRankingService {
           
         } catch (error) {
           console.error(`Failed to classify resume ${file.key}:`, error);
+          console.error(`Error details:`, {
+            message: error instanceof Error ? error.message : String(error),
+            code: (error as any)?.code,
+            killed: (error as any)?.killed,
+            signal: (error as any)?.signal,
+            timeout: (error as any)?.timeout
+          });
           
           // Create error entry
           const errorResume: RankedResume = {

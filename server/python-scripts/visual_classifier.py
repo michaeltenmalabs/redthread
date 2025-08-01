@@ -22,11 +22,14 @@ def calculate_bw_color_ratio(pdf_path):
         dict: Color analysis results
     """
     try:
-        # Convert PDF to image (first page)
-        images = convert_from_path(pdf_path, dpi=150, first_page=1, last_page=1)
+        print(f"Converting PDF to image: {pdf_path}", file=sys.stderr)
+        # Convert PDF to image (first page) with lower DPI for faster processing
+        images = convert_from_path(pdf_path, dpi=100, first_page=1, last_page=1)
         if not images:
+            print("No images converted from PDF", file=sys.stderr)
             return None
-
+        
+        print(f"Image converted, analyzing colors...", file=sys.stderr)
         img = images[0].convert('RGB')
         data = np.array(img)
 
@@ -60,13 +63,16 @@ def is_visual_resume(pdf_path, pixel_threshold=0.05):
         bool: True if visual, False if document-based
     """
     try:
-        # Convert first page of PDF to image
-        images = convert_from_path(pdf_path, first_page=1, last_page=1, dpi=150)
+        print(f"Checking if resume is visual: {pdf_path}", file=sys.stderr)
+        # Convert first page of PDF to image with lower DPI for faster processing
+        images = convert_from_path(pdf_path, first_page=1, last_page=1, dpi=100)
         if not images:
+            print("No images for visual analysis", file=sys.stderr)
             return False
 
         img = images[0].convert('RGB')
         img_np = np.array(img)
+        print(f"Image processed for visual analysis", file=sys.stderr)
 
         # Define "light pixel" (almost white)
         light_pixel = np.array([240, 240, 240])
