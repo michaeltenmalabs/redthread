@@ -33,5 +33,19 @@
     "avgScore": 90,
     "topScore": 90,
     "processingTimeMs": 42486
+  },
+  {
+    "batchId": "batch_1754023083069",
+    "resumeKeys": [
+      "resumes/1719675378755-NikkiRossChuResume__20250721T214158.pdf",
+      "resumes/1720720991912-ResumeIo.Gomez2024.pdf__20250721T185106.pdf",
+      "resumes/1720701321680-NewUploadedResume1__20250721T233317.pdf"
+    ],
+    "startTime": "2025-08-01T04:38:02.536Z",
+    "completionTime": "2025-08-01T04:38:14.748Z",
+    "sampleSize": 3,
+    "avgScore": 100,
+    "topScore": 100,
+    "processingTimeMs": 12212
   }
 ]
