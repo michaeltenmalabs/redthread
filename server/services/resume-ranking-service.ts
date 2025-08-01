@@ -330,9 +330,7 @@ class ResumeRankingService {
       });
 
       // Cache results
-      console.log('Storing batch in cache:', batch.id, 'with', classifiedResumes.length, 'resumes');
       this.rankingCache.set(batch.id, classifiedResumes);
-      console.log('Cache now has keys:', Array.from(this.rankingCache.keys()));
       
       // Add to history
       const historyEntry: RankingHistoryEntry = {
@@ -363,11 +361,7 @@ class ResumeRankingService {
    * Get cached ranking results
    */
   getRankingBatch(batchId: string): RankedResume[] | undefined {
-    console.log('Looking for batch in cache:', batchId);
-    console.log('Available cache keys:', Array.from(this.rankingCache.keys()));
-    const result = this.rankingCache.get(batchId);
-    console.log('Cache result:', result ? `Found ${result.length} resumes` : 'Not found');
-    return result;
+    return this.rankingCache.get(batchId);
   }
 
   /**

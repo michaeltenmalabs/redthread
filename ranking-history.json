@@ -1,16 +1,1 @@
-[
-  {
-    "batchId": "batch_1754056859676",
-    "resumeKeys": [
-      "resumes/1720711223321-UPCV2024__20250721T232613.pdf",
-      "resumes/1721080110910-Resume2024__20250721T234038.pdf",
-      "resumes/1720878676772-DamonDavis__20250721T205106.pdf"
-    ],
-    "startTime": "2025-08-01T14:00:59.203Z",
-    "completionTime": "2025-08-01T14:01:06.146Z",
-    "sampleSize": 3,
-    "avgScore": 67,
-    "topScore": 67,
-    "processingTimeMs": 6943
-  }
-]
+[]
