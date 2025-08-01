@@ -103,6 +103,7 @@ function ATSKeywordCell({ keywords }: { keywords?: Record<string, number> }) {
 export default function ResumeRanking() {
   const [consoleLog, setConsoleLog] = useState<string[]>([]);
   const [selectedBatch, setSelectedBatch] = useState<ClassificationBatch | null>(null);
+  const [activeTab, setActiveTab] = useState<string>("classify");
   const consoleRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
@@ -123,6 +124,8 @@ export default function ResumeRanking() {
     onSuccess: (data) => {
       setConsoleLog(prev => [...prev, `✅ Started classification of ${data.sampleSize} resumes`]);
       queryClient.invalidateQueries({ queryKey: ['/api/ranking/history'] });
+      // Navigate to Console tab immediately
+      setActiveTab("console");
       toast({
         title: "Classification Started",
         description: `Analyzing ${data.sampleSize} resumes for visual classification.`,
@@ -177,6 +180,13 @@ export default function ResumeRanking() {
       }[progress.stage];
       
       setConsoleLog(prev => [...prev, `${statusEmoji} ${progress.message}`]);
+      
+      // Navigate to Results tab when classification is completed
+      if (progress.stage === 'completed') {
+        setTimeout(() => {
+          setActiveTab("results");
+        }, 1000); // Small delay to let user see completion message
+      }
     }
   }, [progress]);
 
@@ -198,7 +208,7 @@ export default function ResumeRanking() {
         </div>
       </div>
 
-      <Tabs defaultValue="classify" className="w-full">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="classify" className="flex items-center gap-2">
             <Play className="h-4 w-4" />
