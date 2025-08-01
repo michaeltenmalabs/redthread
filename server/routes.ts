@@ -822,6 +822,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ATS Keywords API Routes
+  app.post('/api/ats-keywords/create-tables', async (req, res) => {
+    try {
+      const { atsKeywordsService } = await import('./services/ats-keywords-service');
+      await atsKeywordsService.createKeywordTables();
+      res.json({ success: true, message: 'ATS Keywords tables created successfully' });
+    } catch (error: any) {
+      console.error('Error creating ATS Keywords tables:', error);
+      res.status(500).json({ error: error.message || 'Failed to create ATS Keywords tables' });
+    }
+  });
+
+  app.post('/api/ats-keywords/import', async (req, res) => {
+    try {
+      const { fileName, targetColumn, sourceName, description, category } = req.body;
+      
+      if (!fileName || !targetColumn || !sourceName) {
+        return res.status(400).json({ 
+          error: 'Missing required fields: fileName, targetColumn, sourceName' 
+        });
+      }
+
+      const { atsKeywordsService } = await import('./services/ats-keywords-service');
+      const result = await atsKeywordsService.importKeywordsFromSQL({
+        fileName,
+        targetColumn,
+        sourceName,
+        description,
+        category
+      });
+      
+      res.json(result);
+    } catch (error: any) {
+      console.error('Error importing ATS keywords:', error);
+      res.status(500).json({ error: error.message || 'Failed to import ATS keywords' });
+    }
+  });
+
+  app.get('/api/ats-keywords/search', async (req, res) => {
+    try {
+      const { query, category, page = 1, pageSize = 50 } = req.query;
+      
+      const { atsKeywordsService } = await import('./services/ats-keywords-service');
+      const result = await atsKeywordsService.searchKeywords({
+        query: query as string,
+        category: category as string,
+        page: parseInt(page as string),
+        pageSize: parseInt(pageSize as string)
+      });
+      
+      res.json(result);
+    } catch (error: any) {
+      console.error('Error searching ATS keywords:', error);
+      res.status(500).json({ error: error.message || 'Failed to search ATS keywords' });
+    }
+  });
+
+  app.get('/api/ats-keywords/history', async (req, res) => {
+    try {
+      const { atsKeywordsService } = await import('./services/ats-keywords-service');
+      const history = await atsKeywordsService.getImportHistory();
+      res.json(history);
+    } catch (error: any) {
+      console.error('Error getting import history:', error);
+      res.status(500).json({ error: error.message || 'Failed to get import history' });
+    }
+  });
+
+  app.get('/api/ats-keywords/stats', async (req, res) => {
+    try {
+      const { atsKeywordsService } = await import('./services/ats-keywords-service');
+      const stats = await atsKeywordsService.getKeywordStats();
+      res.json(stats);
+    } catch (error: any) {
+      console.error('Error getting keyword stats:', error);
+      res.status(500).json({ error: error.message || 'Failed to get keyword stats' });
+    }
+  });
+
   app.get('/api/onet-research/tables', async (req, res) => {
     try {
       const { onetDatabaseService } = await import('./services/onet-db-service');

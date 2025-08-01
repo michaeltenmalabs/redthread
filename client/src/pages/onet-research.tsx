@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -29,10 +31,14 @@ import {
   Filter,
   Download,
   Upload,
-  RefreshCw
+  RefreshCw,
+  Plus,
+  FileText,
+  TrendingUp
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { queryClient } from '@/lib/queryClient';
 
 interface TableInfo {
   table_name: string;
@@ -56,6 +62,16 @@ export default function ONetResearch() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [filterColumn, setFilterColumn] = useState<string>('');
   const [filterValue, setFilterValue] = useState<string>('');
+
+  // ATS Keywords state
+  const [atsFileName, setAtsFileName] = useState('');
+  const [atsTargetColumn, setAtsTargetColumn] = useState('');
+  const [atsSourceName, setAtsSourceName] = useState('');
+  const [atsDescription, setAtsDescription] = useState('');
+  const [atsCategory, setAtsCategory] = useState('');
+  const [keywordSearchQuery, setKeywordSearchQuery] = useState('');
+  const [keywordCategory, setKeywordCategory] = useState('');
+  const [keywordPage, setKeywordPage] = useState(1);
 
   // Get database tables
   const { data: tables = [], isLoading: tablesLoading, refetch: refetchTables } = useQuery<TableInfo[]>({
@@ -93,6 +109,67 @@ export default function ONetResearch() {
         variant: "destructive",
       });
     },
+  });
+
+  // ATS Keywords mutations and queries
+  const createTablesMutation = useMutation({
+    mutationFn: () => apiRequest('POST', '/api/ats-keywords/create-tables'),
+    onSuccess: () => {
+      toast({
+        title: "Tables Created",
+        description: "ATS Keywords tables created successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Creation Failed",
+        description: error.message || "Failed to create ATS Keywords tables",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const importKeywordsMutation = useMutation({
+    mutationFn: (data: any) => apiRequest('POST', '/api/ats-keywords/import', data),
+    onSuccess: (result: any) => {
+      toast({
+        title: "Import Successful",
+        description: result.message,
+      });
+      setAtsFileName('');
+      setAtsTargetColumn('');
+      setAtsSourceName('');
+      setAtsDescription('');
+      setAtsCategory('');
+      queryClient.invalidateQueries({ queryKey: ['/api/ats-keywords/history'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/ats-keywords/stats'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Import Failed",
+        description: error.message || "Failed to import ATS keywords",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // ATS Keywords queries
+  const { data: keywordStats } = useQuery({
+    queryKey: ['/api/ats-keywords/stats'],
+  });
+
+  const { data: importHistory } = useQuery({
+    queryKey: ['/api/ats-keywords/history'],
+  });
+
+  const { data: keywordSearchResults } = useQuery({
+    queryKey: ['/api/ats-keywords/search', {
+      query: keywordSearchQuery,
+      category: keywordCategory,
+      page: keywordPage,
+      pageSize: 25
+    }],
+    enabled: !!keywordSearchQuery || !!keywordCategory,
   });
 
   const handleSort = (column: string) => {
@@ -156,7 +233,7 @@ export default function ONetResearch() {
       </div>
 
       <Tabs defaultValue="browser" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="browser" className="flex items-center gap-2">
             <Database className="h-4 w-4" />
             Data Browser
@@ -164,6 +241,10 @@ export default function ONetResearch() {
           <TabsTrigger value="tables" className="flex items-center gap-2">
             <Search className="h-4 w-4" />
             Table Overview
+          </TabsTrigger>
+          <TabsTrigger value="ats-keywords" className="flex items-center gap-2">
+            <Upload className="h-4 w-4" />
+            ATS Keywords
           </TabsTrigger>
           <TabsTrigger value="analytics" className="flex items-center gap-2">
             <Filter className="h-4 w-4" />
@@ -463,6 +544,313 @@ export default function ONetResearch() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* ATS Keywords Tab */}
+        <TabsContent value="ats-keywords">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Import Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Upload className="h-5 w-5" />
+                  Import ATS Keywords
+                </CardTitle>
+                <CardDescription>
+                  Import keywords from SQL files by specifying the target column containing the keyword data
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="fileName">SQL File Name</Label>
+                  <Input
+                    id="fileName"
+                    placeholder="e.g., skills.sql"
+                    value={atsFileName}
+                    onChange={(e) => setAtsFileName(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="targetColumn">Target Column (with keywords)</Label>
+                  <Input
+                    id="targetColumn"
+                    placeholder="e.g., skill_name"
+                    value={atsTargetColumn}
+                    onChange={(e) => setAtsTargetColumn(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="sourceName">Source Name</Label>
+                  <Input
+                    id="sourceName"
+                    placeholder="e.g., O*NET Skills Database"
+                    value={atsSourceName}
+                    onChange={(e) => setAtsSourceName(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="category">Category (optional)</Label>
+                  <Input
+                    id="category"
+                    placeholder="e.g., Technical Skills, Soft Skills"
+                    value={atsCategory}
+                    onChange={(e) => setAtsCategory(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description (optional)</Label>
+                  <Textarea
+                    id="description"
+                    placeholder="Description of the keyword source..."
+                    value={atsDescription}
+                    onChange={(e) => setAtsDescription(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => createTablesMutation.mutate()}
+                    disabled={createTablesMutation.isPending}
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    {createTablesMutation.isPending ? (
+                      <RefreshCw className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Plus className="h-4 w-4 mr-2" />
+                    )}
+                    Setup Tables
+                  </Button>
+                  
+                  <Button
+                    onClick={() => {
+                      if (!atsFileName || !atsTargetColumn || !atsSourceName) {
+                        toast({
+                          title: "Missing Information",
+                          description: "Please fill in the required fields: File Name, Target Column, and Source Name",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      
+                      importKeywordsMutation.mutate({
+                        fileName: atsFileName,
+                        targetColumn: atsTargetColumn,
+                        sourceName: atsSourceName,
+                        description: atsDescription,
+                        category: atsCategory || 'General'
+                      });
+                    }}
+                    disabled={importKeywordsMutation.isPending}
+                    className="flex-1"
+                  >
+                    {importKeywordsMutation.isPending ? (
+                      <RefreshCw className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Upload className="h-4 w-4 mr-2" />
+                    )}
+                    Import Keywords
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Stats Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5" />
+                  ATS Keywords Statistics
+                </CardTitle>
+                <CardDescription>
+                  Overview of your ATS keywords database
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {keywordStats ? (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="text-center p-4 bg-muted rounded-lg">
+                        <div className="text-2xl font-bold">{keywordStats.total_keywords?.toLocaleString() || 0}</div>
+                        <div className="text-sm text-muted-foreground">Total Keywords</div>
+                      </div>
+                      <div className="text-center p-4 bg-muted rounded-lg">
+                        <div className="text-2xl font-bold">{keywordStats.recent_imports || 0}</div>
+                        <div className="text-sm text-muted-foreground">Recent Imports</div>
+                      </div>
+                    </div>
+                    
+                    {keywordStats.categories && keywordStats.categories.length > 0 && (
+                      <div>
+                        <h4 className="font-medium mb-2">Categories</h4>
+                        <div className="space-y-2">
+                          {keywordStats.categories.slice(0, 5).map((category: any) => (
+                            <div key={category.category} className="flex justify-between items-center">
+                              <span className="text-sm">{category.category}</span>
+                              <Badge variant="outline">{category.count}</Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                    <p>No ATS keywords data yet</p>
+                    <p className="text-xs">Create tables and import your first keywords</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Search Section */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Search className="h-5 w-5" />
+                  Search ATS Keywords
+                </CardTitle>
+                <CardDescription>
+                  Search through your imported ATS keywords database
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <Input
+                    placeholder="Search keywords..."
+                    value={keywordSearchQuery}
+                    onChange={(e) => setKeywordSearchQuery(e.target.value)}
+                  />
+                  <Select value={keywordCategory} onValueChange={setKeywordCategory}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Filter by category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">All categories</SelectItem>
+                      {keywordStats?.categories?.map((category: any) => (
+                        <SelectItem key={category.category} value={category.category}>
+                          {category.category} ({category.count})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button 
+                    onClick={() => {
+                      setKeywordSearchQuery('');
+                      setKeywordCategory('');
+                      setKeywordPage(1);
+                    }}
+                    variant="outline"
+                  >
+                    Clear
+                  </Button>
+                </div>
+
+                {keywordSearchResults && (
+                  <div className="border rounded-lg">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Keyword</TableHead>
+                          <TableHead>Category</TableHead>
+                          <TableHead>Source</TableHead>
+                          <TableHead>Context</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {keywordSearchResults.keywords?.map((keyword: any) => (
+                          <TableRow key={keyword.id}>
+                            <TableCell className="font-medium">{keyword.keyword}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline">{keyword.category || 'General'}</Badge>
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {keyword.source_table}
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground max-w-xs truncate">
+                              {keyword.context}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                    
+                    {keywordSearchResults.total_count > 25 && (
+                      <div className="p-4 border-t">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-muted-foreground">
+                            Showing {keywordSearchResults.keywords?.length || 0} of {keywordSearchResults.total_count} results
+                          </span>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setKeywordPage(prev => Math.max(1, prev - 1))}
+                              disabled={keywordPage === 1}
+                            >
+                              Previous
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setKeywordPage(prev => prev + 1)}
+                              disabled={keywordSearchResults.keywords?.length < 25}
+                            >
+                              Next
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Import History */}
+            {importHistory && importHistory.length > 0 && (
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    Import History
+                  </CardTitle>
+                  <CardDescription>
+                    Recent ATS keyword imports
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {importHistory.slice(0, 5).map((item: any) => (
+                      <div key={item.id} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div className="flex-1">
+                          <div className="font-medium">{item.source_name}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {item.file_name} → {item.target_column}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <Badge variant={item.import_status === 'completed' ? 'default' : 
+                                        item.import_status === 'failed' ? 'destructive' : 'secondary'}>
+                            {item.import_status}
+                          </Badge>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            {item.records_imported} records
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </TabsContent>
 
         {/* Analytics Tab */}
