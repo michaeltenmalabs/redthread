@@ -142,7 +142,7 @@ export default function ResumeRanking() {
         s3Key,
         debugATSKeywords,
       });
-      return response;
+      return response.json();
     },
     onSuccess: (data) => {
       toast({
@@ -863,7 +863,7 @@ export default function ResumeRanking() {
 function UploadAndCorpusResultsDisplay() {
   const { data: uploadResult } = useQuery({
     queryKey: ['upload-result'],
-    enabled: false, // We manually set this data
+    enabled: true, // Enable to check for cached S3 results
   });
 
   const { data: historyData } = useQuery({
