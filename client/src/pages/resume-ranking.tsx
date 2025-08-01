@@ -672,11 +672,11 @@ function ClassificationTable({ batchId }: { batchId: string }) {
               <TableCell className="text-center">
                 {resume.processedSuccessfully ? (
                   <Badge variant="outline" className="bg-green-50 text-green-700 border-green-300">
-                    Success
+                    200
                   </Badge>
                 ) : (
                   <Badge variant="outline" className="bg-red-50 text-red-700 border-red-300" title={resume.error}>
-                    Error
+                    500
                   </Badge>
                 )}
               </TableCell>

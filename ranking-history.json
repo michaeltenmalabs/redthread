@@ -12,5 +12,19 @@
     "avgScore": 100,
     "topScore": 100,
     "processingTimeMs": 8425
+  },
+  {
+    "batchId": "batch_1754017450442",
+    "resumeKeys": [
+      "resumes/1720712700470-EmilySaunders__20250721T233536.pdf",
+      "resumes/-CV-Camila-Pichardo__20250721T232317.pdf",
+      "resumes/1715219682726-FERNANDOSIGNOREResume__20250722T003318.pdf"
+    ],
+    "startTime": "2025-08-01T03:04:09.948Z",
+    "completionTime": "2025-08-01T03:04:16.315Z",
+    "sampleSize": 3,
+    "avgScore": 67,
+    "topScore": 67,
+    "processingTimeMs": 6367
   }
 ]
