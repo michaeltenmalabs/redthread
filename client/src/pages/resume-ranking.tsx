@@ -400,10 +400,11 @@ export default function ResumeRanking() {
         description: `${result.fileName} classified as ${result.classification}`,
       });
       
-      // Navigate to Results tab
+      // Navigate to Console first, then Results
+      setActiveTab("console");
       setTimeout(() => {
         setActiveTab("results");
-      }, 1000);
+      }, 2000);
     },
     onError: (error: any) => {
       const errorMessage = error.message.includes('413') ? 'File too large (max 10MB)' : 
@@ -432,6 +433,8 @@ export default function ResumeRanking() {
     formData.append('debugATSKeywords', debugATSKeywords.toString());
     
     setConsoleLog([`📤 Uploading resume: ${uploadedFile.name}...`]);
+    // Navigate to Console to show progress
+    setActiveTab("console");
     uploadMutation.mutate(formData);
   };
 
@@ -814,36 +817,71 @@ export default function ResumeRanking() {
 
         {/* Results Tab */}
         <TabsContent value="results">
-          {historyData?.history && historyData.history.length > 0 ? (
-            <ClassificationTable batchId={historyData.history[historyData.history.length - 1].batchId} />
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-5 w-5" />
-                  Classification Results
-                </CardTitle>
-                <CardDescription>
-                  Results from your most recent classification analysis will appear here
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8 text-muted-foreground">
-                  <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p className="text-lg font-medium mb-2">No results yet</p>
-                  <p>Start a classification analysis to see detailed results including:</p>
-                  <ul className="text-sm mt-3 space-y-1 text-left max-w-md mx-auto">
-                    <li>• Visual vs Document-based breakdown</li>
-                    <li>• Individual resume rankings and scores</li>
-                    <li>• ATS keyword analysis results</li>
-                    <li>• Detailed classification metrics</li>
-                  </ul>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Classification Results
+              </CardTitle>
+              <CardDescription>
+                Visual analysis results from classifications and uploads
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <UploadAndCorpusResultsDisplay />
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+// Component to handle both upload and corpus results
+function UploadAndCorpusResultsDisplay() {
+  const { data: uploadResult } = useQuery({
+    queryKey: ['upload-result'],
+    enabled: false, // We manually set this data
+  });
+
+  const { data: historyData } = useQuery({
+    queryKey: ['/api/ranking/history'],
+  });
+
+  const hasUploadResult = !!uploadResult;
+  const hasCorpusResults = historyData?.history && historyData.history.length > 0;
+
+  if (!hasUploadResult && !hasCorpusResults) {
+    return (
+      <div className="text-center py-8">
+        <FileText className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+        <p className="text-gray-600 mb-2">No classification results available</p>
+        <p className="text-sm text-gray-500">Upload a resume or run a corpus classification to see results here</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {hasUploadResult && (
+        <div>
+          <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+            <Upload className="h-5 w-5" />
+            Your Uploaded Resume
+          </h3>
+          <UploadedResumeResult result={uploadResult as ClassifiedResume} />
+        </div>
+      )}
+
+      {hasCorpusResults && (
+        <div>
+          <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+            <FileText className="h-5 w-5" />
+            Corpus Classification Results
+          </h3>
+          <ClassificationTable batchId={historyData.history[historyData.history.length - 1].batchId} />
+        </div>
+      )}
     </div>
   );
 }
