@@ -10,5 +10,17 @@
     "avgScore": 0,
     "topScore": 0,
     "processingTimeMs": 2255
+  },
+  {
+    "batchId": "s3_batch_1754060885291",
+    "resumeKeys": [
+      "https://tenma-resumes.s3.us-west-2.amazonaws.com/resumes/Ting.pdf"
+    ],
+    "startTime": "2025-08-01T15:08:04.438Z",
+    "completionTime": "2025-08-01T15:08:05.299Z",
+    "sampleSize": 1,
+    "avgScore": 100,
+    "topScore": 100,
+    "processingTimeMs": 861
   }
 ]

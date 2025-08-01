@@ -32,5 +32,35 @@
         "smartMatches": {}
       }
     }
+  ],
+  "s3_batch_1754060885291": [
+    {
+      "id": "user_s3_1754060885291_0",
+      "fileName": "Ting.pdf",
+      "s3Key": "https://tenma-resumes.s3.us-west-2.amazonaws.com/resumes/Ting.pdf",
+      "classification": "VISUAL",
+      "isVisual": true,
+      "pageCount": 1,
+      "wordCount": 500,
+      "textBoxCount": 10,
+      "colorRatio": {
+        "total_pixels": 935000,
+        "black_white_pixels": 935000,
+        "color_pixels": 0,
+        "bw_percentage": 100,
+        "color_percentage": 0
+      },
+      "atsHeader": [],
+      "fontStatus": "Standard",
+      "ranking": 1,
+      "analysisDate": "2025-08-01T15:08:05.291Z",
+      "fileSize": 246735,
+      "processedSuccessfully": true,
+      "atsKeywords": {
+        "exactMatches": {},
+        "smartMatches": {}
+      },
+      "error": null
+    }
   ]
 }
