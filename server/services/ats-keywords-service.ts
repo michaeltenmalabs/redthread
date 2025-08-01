@@ -1,6 +1,6 @@
 import { db } from '../db';
-import { sql } from 'drizzle-orm';
-import { atsKeywords, atsKeywordSources } from '../../shared/ats-keywords-schema';
+import { sql, count, ilike, and, eq } from 'drizzle-orm';
+import { atsKeywords, atsKeywordSources, type ATSKeyword, type ATSKeywordSource } from '@shared/schema';
 import fs from 'fs';
 import path from 'path';
 
@@ -81,12 +81,22 @@ export class ATSKeywordsService {
     try {
       const { fileName, targetColumn, sourceName, description, category } = options;
       
-      // Check if file exists
-      const sqlFilesPath = path.join(process.cwd(), 'attached_assets', 'db_29_3_mysql');
-      const filePath = path.join(sqlFilesPath, fileName);
+      // Check if file exists in multiple possible locations
+      let filePath = '';
+      const possiblePaths = [
+        path.join(process.cwd(), 'attached_assets', fileName),
+        path.join(process.cwd(), 'attached_assets', 'db_29_3_mysql', fileName)
+      ];
       
-      if (!fs.existsSync(filePath)) {
-        throw new Error(`SQL file not found: ${fileName}`);
+      for (const possiblePath of possiblePaths) {
+        if (fs.existsSync(possiblePath)) {
+          filePath = possiblePath;
+          break;
+        }
+      }
+      
+      if (!filePath) {
+        throw new Error(`SQL file not found: ${fileName}. Checked: ${possiblePaths.join(', ')}`);
       }
 
       // Record the import attempt
@@ -114,13 +124,24 @@ export class ATSKeywordsService {
           throw new Error('Could not determine table name from SQL file');
         }
 
-        // Extract keywords from the specified column
-        const extractQuery = `
-          SELECT DISTINCT "${targetColumn}" as keyword_value
-          FROM "${tableName}" 
-          WHERE "${targetColumn}" IS NOT NULL 
-          AND TRIM("${targetColumn}") != ''
-        `;
+        // Special handling for work_styles table - extract element names from content model reference
+        let extractQuery = '';
+        if (tableName === 'work_styles' && targetColumn.toLowerCase().includes('element')) {
+          extractQuery = `
+            SELECT DISTINCT cmr.element_name as keyword_value
+            FROM "${tableName}" ws
+            JOIN content_model_reference cmr ON ws.element_id = cmr.element_id
+            WHERE cmr.element_name IS NOT NULL 
+            AND TRIM(cmr.element_name) != ''
+          `;
+        } else {
+          extractQuery = `
+            SELECT DISTINCT "${targetColumn}" as keyword_value
+            FROM "${tableName}" 
+            WHERE "${targetColumn}" IS NOT NULL 
+            AND TRIM("${targetColumn}") != ''
+          `;
+        }
         
         const extractResult = await db.execute(sql.raw(extractQuery));
         const extractRows = Array.isArray(extractResult) ? extractResult : [];
@@ -223,45 +244,50 @@ export class ATSKeywordsService {
     try {
       const { query = '', category = '', page = 1, pageSize = 50 } = options;
       
-      let whereConditions: string[] = [];
+      let whereConditions: any[] = [];
       
-      if (query) {
-        whereConditions.push(`keyword ILIKE '%${query.replace(/'/g, "''")}%'`);
+      if (query && query.trim() !== '') {
+        whereConditions.push(ilike(atsKeywords.keyword, `%${query}%`));
       }
       
-      if (category) {
-        whereConditions.push(`category = '${category.replace(/'/g, "''")}'`);
+      if (category && category.trim() !== '' && category !== 'all') {
+        whereConditions.push(eq(atsKeywords.category, category));
       }
       
-      const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+      const whereClause = whereConditions.length > 0 ? and(...whereConditions) : undefined;
       
       // Get total count
-      const countQuery = `SELECT COUNT(*) as count FROM ats_keywords ${whereClause}`;
-      const countResult = await db.execute(sql.raw(countQuery));
-      const countRows = Array.isArray(countResult) ? countResult : [];
-      const totalCount = parseInt((countRows[0] as any)?.count || '0') || 0;
+      const countResult = await db
+        .select({ count: count() })
+        .from(atsKeywords)
+        .where(whereClause);
+      const totalCount = countResult[0]?.count || 0;
       
       // Get paginated results
       const offset = (page - 1) * pageSize;
-      const dataQuery = `
-        SELECT id, keyword, category, source_table, context, frequency
-        FROM ats_keywords 
-        ${whereClause}
-        ORDER BY keyword ASC
-        LIMIT ${pageSize} OFFSET ${offset}
-      `;
+      const dataResult = await db
+        .select()
+        .from(atsKeywords)
+        .where(whereClause)
+        .orderBy(atsKeywords.keyword)
+        .limit(pageSize)
+        .offset(offset);
       
-      const dataResult = await db.execute(sql.raw(dataQuery));
-      const dataRows = Array.isArray(dataResult) ? dataResult : [];
+      console.log('Search keywords debug:', {
+        query,
+        category,
+        totalCount,
+        resultsCount: dataResult.length
+      });
       
       return {
-        keywords: dataRows.map(row => ({
-          id: (row as any).id,
-          keyword: (row as any).keyword,
-          category: (row as any).category,
-          source_table: (row as any).source_table,
-          context: (row as any).context,
-          frequency: (row as any).frequency,
+        keywords: dataResult.map(row => ({
+          id: row.id,
+          keyword: row.keyword,
+          category: row.category,
+          source_table: row.source_table,
+          context: row.context,
+          frequency: row.frequency,
         })),
         total_count: totalCount
       };
@@ -314,35 +340,39 @@ export class ATSKeywordsService {
     recent_imports: number;
   }> {
     try {
-      // Get total keywords
-      const totalResult = await db.execute(sql`SELECT COUNT(*) as count FROM ats_keywords`);
-      const totalRows = Array.isArray(totalResult) ? totalResult : [];
-      const totalKeywords = parseInt((totalRows[0] as any)?.count || '0') || 0;
+      // Get total keywords using Drizzle
+      const totalResult = await db.select({ count: count() }).from(atsKeywords);
+      const totalKeywords = totalResult[0]?.count || 0;
       
       // Get categories with counts
-      const categoriesResult = await db.execute(sql`
-        SELECT category, COUNT(*) as count 
-        FROM ats_keywords 
-        WHERE category IS NOT NULL 
-        GROUP BY category 
-        ORDER BY count DESC
-      `);
-      const categoryRows = Array.isArray(categoriesResult) ? categoriesResult : [];
+      const categoriesResult = await db
+        .select({ 
+          category: atsKeywords.category, 
+          count: count(atsKeywords.id) 
+        })
+        .from(atsKeywords)
+        .where(sql`${atsKeywords.category} IS NOT NULL`)
+        .groupBy(atsKeywords.category)
+        .orderBy(sql`count DESC`);
       
       // Get recent imports (last 24 hours)
-      const recentResult = await db.execute(sql`
-        SELECT COUNT(*) as count 
-        FROM ats_keyword_sources 
-        WHERE created_at > NOW() - INTERVAL '24 hours'
-      `);
-      const recentRows = Array.isArray(recentResult) ? recentResult : [];
-      const recentImports = parseInt((recentRows[0] as any)?.count || '0') || 0;
+      const recentResult = await db
+        .select({ count: count() })
+        .from(atsKeywordSources)
+        .where(sql`${atsKeywordSources.createdAt} > NOW() - INTERVAL '24 hours'`);
+      const recentImports = recentResult[0]?.count || 0;
+      
+      console.log('Keyword stats debug:', {
+        totalKeywords,
+        categoriesCount: categoriesResult.length,
+        recentImports
+      });
       
       return {
         total_keywords: totalKeywords,
-        categories: categoryRows.map(row => ({
-          category: (row as any).category,
-          count: parseInt((row as any).count) || 0
+        categories: categoriesResult.map(row => ({
+          category: row.category || '',
+          count: row.count
         })),
         recent_imports: recentImports
       };

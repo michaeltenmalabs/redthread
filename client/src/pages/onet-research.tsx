@@ -732,7 +732,7 @@ export default function ONetResearch() {
                       <SelectValue placeholder="Filter by category" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All categories</SelectItem>
+                      <SelectItem value="all">All categories</SelectItem>
                       {keywordStats?.categories?.map((category: any) => (
                         <SelectItem key={category.category} value={category.category}>
                           {category.category} ({category.count})

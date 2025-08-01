@@ -893,7 +893,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/ats-keywords/stats', async (req, res) => {
     try {
       const { atsKeywordsService } = await import('./services/ats-keywords-service');
+      console.log('Getting keyword stats...');
       const stats = await atsKeywordsService.getKeywordStats();
+      console.log('Stats result:', stats);
       res.json(stats);
     } catch (error: any) {
       console.error('Error getting keyword stats:', error);

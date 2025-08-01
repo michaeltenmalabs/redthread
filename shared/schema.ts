@@ -378,3 +378,31 @@ export type JobListing = typeof jobListings.$inferSelect;
 export type InsertJobListing = typeof jobListings.$inferInsert;
 export type ResumeJobMatch = typeof resumeJobMatches.$inferSelect;
 export type InsertResumeJobMatch = typeof resumeJobMatches.$inferInsert;
+
+// ATS Keywords tables for searchable keyword database
+export const atsKeywords = pgTable("ats_keywords", {
+  id: serial("id").primaryKey(),
+  keyword: varchar("keyword", { length: 255 }).notNull(),
+  category: varchar("category", { length: 100 }),
+  source_table: varchar("source_table", { length: 100 }),
+  source_column: varchar("source_column", { length: 100 }),
+  context: text("context"),
+  frequency: varchar("frequency", { length: 50 }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const atsKeywordSources = pgTable("ats_keyword_sources", {
+  id: serial("id").primaryKey(),
+  source_name: varchar("source_name", { length: 255 }).notNull(),
+  file_name: varchar("file_name", { length: 255 }),
+  target_column: varchar("target_column", { length: 100 }).notNull(),
+  description: text("description"),
+  records_imported: varchar("records_imported", { length: 50 }),
+  import_status: varchar("import_status", { length: 50 }).default("pending"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// ATS Keywords types
+export type ATSKeyword = typeof atsKeywords.$inferSelect;
+export type ATSKeywordSource = typeof atsKeywordSources.$inferSelect;
