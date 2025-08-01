@@ -33,6 +33,10 @@ interface ClassifiedResume {
   fileSize: number;
   processedSuccessfully: boolean;
   error?: string;
+  atsKeywords?: {
+    exactMatches: Record<string, number>;
+    smartMatches: Record<string, number>;
+  };
 }
 
 interface ClassificationBatch {
@@ -64,6 +68,36 @@ interface ClassificationHistory {
   avgScore: number;
   topScore: number;
   processingTimeMs: number;
+}
+
+// Component to display ATS keyword matches as category tags
+function ATSKeywordCell({ keywords }: { keywords?: Record<string, number> }) {
+  if (!keywords) {
+    return <span className="text-gray-500 text-xs">Loading...</span>;
+  }
+
+  const nonZeroMatches = Object.entries(keywords).filter(([, count]) => count > 0);
+  
+  if (nonZeroMatches.length === 0) {
+    return <span className="text-gray-500 text-xs">None</span>;
+  }
+
+  return (
+    <div className="flex flex-wrap gap-1 justify-center max-w-40">
+      {nonZeroMatches.map(([category, count]) => {
+        const displayCategory = category.toLowerCase().replace('technology ', '').replace(' skills', '');
+        return (
+          <Badge 
+            key={category}
+            variant="outline" 
+            className="text-xs bg-blue-50 text-blue-700 border-blue-300"
+          >
+            {count} {displayCategory}
+          </Badge>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function ResumeRanking() {
@@ -496,6 +530,8 @@ function ClassificationTable({ batchId }: { batchId: string }) {
             <TableHead className="text-center">Words</TableHead>
             <TableHead className="text-center">ATS Header</TableHead>
             <TableHead className="text-center">Font</TableHead>
+            <TableHead className="text-center">ATS Exact</TableHead>
+            <TableHead className="text-center">ATS Smart</TableHead>
             <TableHead className="text-center">File Size</TableHead>
             <TableHead className="text-center">Status</TableHead>
           </TableRow>
@@ -603,6 +639,12 @@ function ClassificationTable({ batchId }: { batchId: string }) {
                 ) : (
                   <span className="text-gray-500 text-xs">N/A</span>
                 )}
+              </TableCell>
+              <TableCell className="text-center">
+                <ATSKeywordCell keywords={resume.atsKeywords?.exactMatches} />
+              </TableCell>
+              <TableCell className="text-center">
+                <ATSKeywordCell keywords={resume.atsKeywords?.smartMatches} />
               </TableCell>
               <TableCell className="text-center">
                 <span className="text-gray-600">

@@ -1,5 +1,7 @@
 import { s3Service } from './s3-service';
 import { rankingHistoryService, type RankingHistoryEntry } from './ranking-history-service';
+import { atsKeywordsService } from './ats-keywords-service';
+import { parseResumeFile } from './resume-parser';
 import * as fs from 'fs';
 import * as path from 'path';
 import { exec } from 'child_process';
@@ -23,6 +25,10 @@ export interface RankedResume {
   fileSize: number;
   processedSuccessfully: boolean;
   error?: string;
+  atsKeywords?: {
+    exactMatches: Record<string, number>;
+    smartMatches: Record<string, number>;
+  };
 }
 
 export interface RankingBatch {
@@ -171,6 +177,23 @@ class ResumeRankingService {
             }
           }
           
+          // Analyze ATS keywords if text is available
+          let atsKeywords;
+          try {
+            // Extract text from resume for keyword analysis
+            const resumeText = await this.extractResumeText(tempPath);
+            if (resumeText && resumeText.trim()) {
+              const keywordAnalysis = atsKeywordsService.analyzeResume(resumeText);
+              atsKeywords = {
+                exactMatches: keywordAnalysis.exactMatches,
+                smartMatches: keywordAnalysis.smartMatches
+              };
+              console.log(`ATS keywords analysis completed for ${file.key}: ${keywordAnalysis.totalExactMatches} exact, ${keywordAnalysis.totalSmartMatches} smart matches`);
+            }
+          } catch (error) {
+            console.warn(`Failed to analyze ATS keywords for ${file.key}:`, error);
+          }
+          
           // Create classified resume object
           const classifiedResume: RankedResume = {
             id: `resume_${Date.now()}_${i}`,
@@ -187,7 +210,8 @@ class ResumeRankingService {
             analysisDate: new Date(),
             fileSize: classificationResult.file_size || file.size,
             processedSuccessfully: classificationResult.processed_successfully,
-            error: classificationResult.error
+            error: classificationResult.error,
+            atsKeywords
           };
 
           classifiedResumes.push(classifiedResume);
@@ -439,6 +463,19 @@ class ResumeRankingService {
     } catch (error) {
       console.error('Error analyzing fonts:', error);
       return 'ERROR';
+    }
+  }
+
+  /**
+   * Extract text content from resume file
+   */
+  private async extractResumeText(filePath: string): Promise<string> {
+    try {
+      const result = await parseResumeFile(filePath);
+      return result.text || '';
+    } catch (error) {
+      console.error('Error extracting resume text:', error);
+      return '';
     }
   }
 
