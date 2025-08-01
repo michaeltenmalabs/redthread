@@ -1,30 +1,16 @@
 [
   {
-    "batchId": "batch_1754017284640",
+    "batchId": "batch_1754017577996",
     "resumeKeys": [
-      "resumes/1720138512349-JessyResume2024__20250721T224508.pdf",
-      "resumes/1720999230504-RIKIFORTNEY__20250721T224150.pdf",
-      "resumes/1720758696864-BelleNightingaleResume__20250721T214057.pdf"
+      "resumes/1718205611552-NithinMarketingCoodinatorResume__20250721T214851.pdf",
+      "resumes/1720698483026-Lori20Fitzsimmons20202320Resume202__20250721T212608.pdf",
+      "resumes/1720717519721-CSRResume__20250721T211335.pdf"
     ],
-    "startTime": "2025-08-01T03:01:24.106Z",
-    "completionTime": "2025-08-01T03:01:32.531Z",
+    "startTime": "2025-08-01T03:06:17.576Z",
+    "completionTime": "2025-08-01T03:06:24.174Z",
     "sampleSize": 3,
     "avgScore": 100,
     "topScore": 100,
-    "processingTimeMs": 8425
-  },
-  {
-    "batchId": "batch_1754017450442",
-    "resumeKeys": [
-      "resumes/1720712700470-EmilySaunders__20250721T233536.pdf",
-      "resumes/-CV-Camila-Pichardo__20250721T232317.pdf",
-      "resumes/1715219682726-FERNANDOSIGNOREResume__20250722T003318.pdf"
-    ],
-    "startTime": "2025-08-01T03:04:09.948Z",
-    "completionTime": "2025-08-01T03:04:16.315Z",
-    "sampleSize": 3,
-    "avgScore": 67,
-    "topScore": 67,
-    "processingTimeMs": 6367
+    "processingTimeMs": 6598
   }
 ]

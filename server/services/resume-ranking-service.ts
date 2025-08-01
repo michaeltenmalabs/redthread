@@ -183,13 +183,26 @@ class ResumeRankingService {
             // Extract text from resume for keyword analysis
             if (tempPath && fs.existsSync(tempPath)) {
               const resumeText = await this.extractResumeText(tempPath);
+              console.log(`\n=== RAW RESUME TEXT FOR ${file.key} ===`);
+              console.log(resumeText ? resumeText.substring(0, 1000) + (resumeText.length > 1000 ? '...' : '') : 'NO TEXT EXTRACTED');
+              console.log(`Text length: ${resumeText ? resumeText.length : 0} characters`);
+              console.log(`=== END RAW TEXT ===\n`);
+              
               if (resumeText && resumeText.trim()) {
+                console.log(`\n=== STARTING ATS KEYWORDS ANALYSIS FOR ${file.key} ===`);
+                console.log(`Available keyword categories: ${Array.from(atsKeywordsService.getKeywordCategories()).join(', ')}`);
+                
                 const keywordAnalysis = atsKeywordsService.analyzeResume(resumeText);
                 atsKeywords = {
                   exactMatches: keywordAnalysis.exactMatches,
                   smartMatches: keywordAnalysis.smartMatches
                 };
-                console.log(`ATS keywords analysis completed for ${file.key}: ${keywordAnalysis.totalExactMatches} exact, ${keywordAnalysis.totalSmartMatches} smart matches`);
+                
+                console.log(`Total exact matches: ${keywordAnalysis.totalExactMatches}`);
+                console.log(`Total smart matches: ${keywordAnalysis.totalSmartMatches}`);
+                console.log('Exact matches by category:', JSON.stringify(keywordAnalysis.exactMatches, null, 2));
+                console.log('Smart matches by category:', JSON.stringify(keywordAnalysis.smartMatches, null, 2));
+                console.log(`=== END ATS ANALYSIS ===\n`);
               } else {
                 console.log(`No text extracted from ${file.key} for ATS analysis`);
               }
