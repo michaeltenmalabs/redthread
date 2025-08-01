@@ -1,14 +1,1 @@
-[
-  {
-    "batchId": "batch_1754060109145",
-    "resumeKeys": [
-      "resumes/1720798945414-Lovepreetkaurresume__20250722T000856.pdf"
-    ],
-    "startTime": "2025-08-01T14:55:08.641Z",
-    "completionTime": "2025-08-01T14:55:11.777Z",
-    "sampleSize": 1,
-    "avgScore": 100,
-    "topScore": 100,
-    "processingTimeMs": 3136
-  }
-]
+[]
