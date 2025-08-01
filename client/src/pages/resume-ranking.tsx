@@ -468,7 +468,7 @@ export default function ResumeRanking() {
                 </Label>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <Button 
                   onClick={() => startClassification(3)}
                   disabled={classifyMutation.isPending}
@@ -495,6 +495,24 @@ export default function ResumeRanking() {
                 >
                   <FileText className="h-4 w-4" />
                   Classify 25 Resumes
+                </Button>
+                <Button 
+                  onClick={() => startClassification(100)}
+                  disabled={classifyMutation.isPending}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <FileText className="h-4 w-4" />
+                  Classify 100 Resumes
+                </Button>
+                <Button 
+                  onClick={() => startClassification(1000)}
+                  disabled={classifyMutation.isPending}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <FileText className="h-4 w-4" />
+                  Classify 1,000 Resumes
                 </Button>
               </div>
               
@@ -573,6 +591,34 @@ export default function ResumeRanking() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Results Tab */}
+        <TabsContent value="results">
+          {historyData?.history && historyData.history.length > 0 ? (
+            <ClassificationTable batchId={historyData.history[0].batchId} />
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Classification Results
+                </CardTitle>
+                <CardDescription>
+                  Detailed analysis results from visual classification
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-8">
+                  <div className="text-muted-foreground mb-4">
+                    <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                    <p>No classification results available</p>
+                    <p className="text-sm mt-2">Run a classification analysis to see detailed results</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         {/* History Tab */}
@@ -689,76 +735,6 @@ export default function ResumeRanking() {
       </Tabs>
     </div>
   );
-}
-
-function ClassificationResults({ batch }: { batch: ClassificationHistory }) {
-  // Fetch actual batch data for metrics
-  const { data: batchData } = useQuery({
-    queryKey: [`/api/ranking/batch/${batch.batchId}`],
-    enabled: !!batch.batchId,
-  });
-
-  // Calculate metrics from actual classification data
-  const metrics = batchData ? calculateMetrics(batchData) : {
-    totalResumes: batch.sampleSize,
-    visualResumes: 0,
-    documentResumes: 0,
-    visualPercentage: 0
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Metrics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold">{metrics.totalResumes}</div>
-            <div className="text-sm text-muted-foreground">Resumes Classified</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-purple-600">{metrics.visualResumes}</div>
-            <div className="text-sm text-muted-foreground">Visual Resumes</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-blue-600">{metrics.documentResumes}</div>
-            <div className="text-sm text-muted-foreground">Document Resumes</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold">{metrics.visualPercentage}%</div>
-            <div className="text-sm text-muted-foreground">Visual Percentage</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Classification Table */}
-      <ClassificationTable batchId={batch.batchId} />
-    </div>
-  );
-}
-
-// Helper function to calculate metrics from classification data
-function calculateMetrics(batchData: any[]) {
-  const totalResumes = batchData.length;
-  const visualResumes = batchData.filter(resume => 
-    resume.classification === 'Visual' || resume.classification === 'visual'
-  ).length;
-  const documentResumes = batchData.filter(resume => 
-    resume.classification === 'Document-based' || resume.classification === 'document'
-  ).length;
-  const visualPercentage = totalResumes > 0 ? Math.round((visualResumes / totalResumes) * 100) : 0;
-
-  return {
-    totalResumes,
-    visualResumes,
-    documentResumes,
-    visualPercentage
-  };
 }
 
 function ClassificationTable({ batchId }: { batchId: string }) {
