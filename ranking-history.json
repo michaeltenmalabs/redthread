@@ -24,5 +24,17 @@
     "avgScore": 100,
     "topScore": 100,
     "processingTimeMs": 3318
+  },
+  {
+    "batchId": "batch_1754058654075",
+    "resumeKeys": [
+      "resumes/1720713053136-SHresume3__20250721T205916.pdf"
+    ],
+    "startTime": "2025-08-01T14:30:53.613Z",
+    "completionTime": "2025-08-01T14:30:56.584Z",
+    "sampleSize": 1,
+    "avgScore": 100,
+    "topScore": 100,
+    "processingTimeMs": 2971
   }
 ]
