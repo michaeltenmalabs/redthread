@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { AlertCircle, TrendingUp, TrendingDown, Clock, FileText, Star, Terminal, History, Download, Play, Trash2, Save } from 'lucide-react';
+import { AlertCircle, TrendingUp, TrendingDown, Clock, FileText, Star, Terminal, History, Download, Play, Trash2, Save, Upload, X } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -132,6 +132,7 @@ export default function ResumeRanking() {
   const [consoleLog, setConsoleLog] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>("classify");
   const [debugATSKeywords, setDebugATSKeywords] = useState<boolean>(false);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const consoleRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
@@ -372,6 +373,72 @@ export default function ResumeRanking() {
     classifyMutation.mutate(sampleSize);
   };
 
+  // Upload mutation for user resumes
+  const uploadMutation = useMutation({
+    mutationFn: (formData: FormData) => 
+      fetch('/api/ranking/upload', {
+        method: 'POST',
+        body: formData
+      }).then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }),
+    onSuccess: (result) => {
+      setConsoleLog(prev => [...prev, 
+        `✅ Upload completed: ${result.fileName}`,
+        `📊 Classification: ${result.classification} (${result.isVisual ? 'Visual' : 'Document-based'})`,
+        `📄 Pages: ${result.pageCount}, Words: ${result.wordCount}, Text Boxes: ${result.textBoxCount}`,
+        `🎯 ATS Header: ${result.atsHeader.join(', ') || 'None detected'}`,
+        `💾 File Size: ${(result.fileSize / 1024).toFixed(1)} KB`
+      ]);
+      
+      // Store the result for display in Results tab
+      queryClient.setQueryData(['upload-result'], result);
+      
+      toast({
+        title: "Upload Analysis Complete",
+        description: `${result.fileName} classified as ${result.classification}`,
+      });
+      
+      // Navigate to Results tab
+      setTimeout(() => {
+        setActiveTab("results");
+      }, 1000);
+    },
+    onError: (error: any) => {
+      const errorMessage = error.message.includes('413') ? 'File too large (max 10MB)' : 
+                          error.message || 'Upload failed';
+      setConsoleLog(prev => [...prev, `❌ Upload failed: ${errorMessage}`]);
+      toast({
+        title: "Upload Failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setUploadedFile(file);
+    }
+  };
+
+  const uploadResume = () => {
+    if (!uploadedFile) return;
+    
+    const formData = new FormData();
+    formData.append('resume', uploadedFile);
+    formData.append('debugATSKeywords', debugATSKeywords.toString());
+    
+    setConsoleLog([`📤 Uploading resume: ${uploadedFile.name}...`]);
+    uploadMutation.mutate(formData);
+  };
+
+  const removeUploadedFile = () => {
+    setUploadedFile(null);
+  };
+
   const clearHistory = () => {
     clearMutation.mutate();
   };
@@ -466,6 +533,69 @@ export default function ResumeRanking() {
                 <Label htmlFor="debug-ats" className="text-sm cursor-pointer">
                   Debug ATS Keywords (Show API input/output in console)
                 </Label>
+              </div>
+
+              {/* Upload Section */}
+              <div className="mb-6 p-4 border rounded-lg bg-blue-50">
+                <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                  <Upload className="h-5 w-5" />
+                  Upload Your Resume
+                </h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Upload your own resume (PDF, DOCX, TXT) for visual classification analysis
+                </p>
+                
+                {!uploadedFile ? (
+                  <div className="flex items-center gap-4">
+                    <input
+                      type="file"
+                      accept=".pdf,.docx,.txt"
+                      onChange={handleFileUpload}
+                      className="block w-full text-sm text-gray-500 
+                                file:mr-4 file:py-2 file:px-4 
+                                file:rounded-full file:border-0 
+                                file:text-sm file:font-semibold 
+                                file:bg-blue-50 file:text-blue-700 
+                                hover:file:bg-blue-100"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between p-3 bg-white border rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <FileText className="h-5 w-5 text-blue-600" />
+                      <div>
+                        <p className="font-medium">{uploadedFile.name}</p>
+                        <p className="text-sm text-gray-500">
+                          {(uploadedFile.size / 1024).toFixed(1)} KB
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={uploadResume}
+                        disabled={uploadMutation.isPending}
+                        size="sm"
+                        className="flex items-center gap-2"
+                      >
+                        <Upload className="h-4 w-4" />
+                        {uploadMutation.isPending ? 'Analyzing...' : 'Analyze'}
+                      </Button>
+                      <Button
+                        onClick={removeUploadedFile}
+                        disabled={uploadMutation.isPending}
+                        size="sm"
+                        variant="outline"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Corpus Classification Section */}
+              <div className="mb-4">
+                <h3 className="text-lg font-semibold mb-3">Or Classify Random Sample from Corpus</h3>
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
@@ -715,6 +845,90 @@ export default function ResumeRanking() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+// Component to display uploaded resume result
+function UploadedResumeResult({ result }: { result: ClassifiedResume }) {
+  return (
+    <Card className="border-blue-200 bg-blue-50">
+      <CardContent className="p-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <h4 className="font-semibold text-lg mb-2">{result.fileName}</h4>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Badge variant={result.classification === 'VISUAL' ? 'default' : 'secondary'}>
+                  {result.classification}
+                </Badge>
+                <span className="text-sm text-muted-foreground">
+                  {result.isVisual ? 'Visual Resume' : 'Document-based Resume'}
+                </span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium">File Size:</span> {(result.fileSize / 1024).toFixed(1)} KB
+              </div>
+              <div className="text-sm">
+                <span className="font-medium">Analysis Date:</span> {new Date(result.analysisDate).toLocaleString()}
+              </div>
+            </div>
+          </div>
+          <div>
+            <h5 className="font-medium mb-2">Analysis Details</h5>
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <div>
+                <span className="text-muted-foreground">Pages:</span>
+                <div className="font-medium">{result.pageCount}</div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Words:</span>
+                <div className="font-medium">{result.wordCount}</div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Text Boxes:</span>
+                <div className="font-medium">{result.textBoxCount}</div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Font Status:</span>
+                <div className="font-medium">{result.fontStatus}</div>
+              </div>
+            </div>
+            {result.atsHeader && result.atsHeader.length > 0 && (
+              <div className="mt-3">
+                <span className="text-sm text-muted-foreground">ATS Header Detected:</span>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {result.atsHeader.map((header, i) => (
+                    <Badge key={i} variant="outline" className="text-xs">
+                      {header}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+            {result.colorRatio && (
+              <div className="mt-3">
+                <div className="text-sm">
+                  <span className="text-muted-foreground">Color Analysis:</span>
+                  <div className="text-xs mt-1">
+                    {result.colorRatio.color_percentage.toFixed(2)}% Color, {result.colorRatio.bw_percentage.toFixed(2)}% B&W
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        
+        {!result.processedSuccessfully && result.error && (
+          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <div className="flex items-center gap-2 text-red-700">
+              <AlertCircle className="h-4 w-4" />
+              <span className="font-medium">Analysis Error</span>
+            </div>
+            <p className="text-sm text-red-600 mt-1">{result.error}</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

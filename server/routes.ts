@@ -623,6 +623,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User Resume Upload and Classification
+  app.post('/api/ranking/upload', upload.single('resume'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'No resume file uploaded' });
+      }
+
+      const { debugATSKeywords = false } = req.body;
+      
+      // Start classification of uploaded file
+      const result = await resumeRankingService.classifyUploadedResume(req.file, debugATSKeywords);
+      
+      // Clean up uploaded file
+      fs.unlink(req.file.path, (err) => {
+        if (err) console.error('Error deleting uploaded resume file:', err);
+      });
+      
+      res.json(result);
+    } catch (error: any) {
+      console.error('Error classifying uploaded resume:', error);
+      
+      // Clean up uploaded file on error
+      if (req.file) {
+        fs.unlink(req.file.path, (err) => {
+          if (err) console.error('Error deleting uploaded resume file:', err);
+        });
+      }
+      
+      res.status(500).json({ error: error.message || 'Failed to classify uploaded resume' });
+    }
+  });
+
   app.post('/api/ranking/analyze', async (req, res) => {
     try {
       const { sampleSize = 10 } = req.body;

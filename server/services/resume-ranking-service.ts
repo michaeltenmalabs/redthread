@@ -642,6 +642,109 @@ class ResumeRankingService {
     this.saveCacheToFile();
     console.log('🗑️ Classification cache cleared from memory and disk');
   }
+
+  /**
+   * Classify a single uploaded resume file
+   */
+  async classifyUploadedResume(file: any, debugATSKeywords: boolean = false): Promise<RankedResume> {
+    const startTime = Date.now();
+    console.log(`🚀 [TIMER] Starting classification of uploaded resume: ${file.originalname} (T+0ms)`);
+    
+    try {
+      // Create unique ID for this upload
+      const resumeId = `user_upload_${Date.now()}_0`;
+      
+      // Run Python classification on uploaded file
+      const pythonTimer = Date.now();
+      console.log(`🐍 [TIMER] Running Python classification: python3 "${path.join(process.cwd(), 'server/python-scripts/visual_classifier.py')}" "${file.path}"`);
+      
+      const { stdout, stderr } = await execAsync(
+        `python3 "${path.join(process.cwd(), 'server/python-scripts/visual_classifier.py')}" "${file.path}"`,
+        { timeout: 30000 }
+      );
+      
+      console.log(`✅ [TIMER] Python script completed for ${file.originalname} in ${Date.now() - pythonTimer}ms`);
+      
+      if (stderr) {
+        console.log(`Python script warning for ${file.originalname}:`, stderr);
+      }
+      
+      if (stdout) {
+        console.log(`📊 [TIMER] Python stdout: ${stdout.substring(0, 200)}...`);
+      }
+      
+      // Parse Python output
+      let classificationResult;
+      try {
+        classificationResult = JSON.parse(stdout);
+      } catch (error) {
+        throw new Error(`Failed to parse Python classification output: ${error}`);
+      }
+      
+      // Extract resume text for ATS analysis
+      const textTimer = Date.now();
+      const extractedText = await this.extractResumeText(file.path);
+      console.log(`📄 [TIMER] Text extraction completed in ${Date.now() - textTimer}ms (${extractedText.length} chars)`);
+      
+      // Get ATS keyword analysis if debugging enabled
+      let atsKeywords = { exactMatches: {}, smartMatches: {} };
+      if (debugATSKeywords && extractedText) {
+        const atsTimer = Date.now();
+        atsKeywords = await atsKeywordsJSONService.analyzeResumeKeywords(extractedText);
+        console.log(`🎯 [TIMER] ATS keyword analysis completed in ${Date.now() - atsTimer}ms`);
+      }
+      
+      // Create classified resume object
+      const classifiedResume: RankedResume = {
+        id: resumeId,
+        fileName: file.originalname,
+        s3Key: `user_uploads/${file.originalname}`, // Virtual S3 key for user uploads
+        classification: classificationResult.is_visual ? 'VISUAL' : 'DOC',
+        isVisual: classificationResult.is_visual,
+        textBoxCount: classificationResult.text_box_count || 0,
+        pageCount: classificationResult.page_count || 1,
+        wordCount: classificationResult.word_count || 0,
+        atsHeader: classificationResult.ats_header || [],
+        fontStatus: classificationResult.font_status || 'UNKNOWN',
+        ranking: 1, // Single file gets rank 1
+        analysisDate: new Date(),
+        fileSize: file.size,
+        colorRatio: classificationResult.color_ratio || null,
+        processedSuccessfully: true,
+        atsKeywords
+      };
+      
+      console.log(`🎉 [TIMER] User resume classification completed in ${Date.now() - startTime}ms`);
+      console.log(`📊 [TIMER] Result: ${classifiedResume.classification} (${classifiedResume.isVisual ? 'Visual' : 'Document-based'})`);
+      
+      return classifiedResume;
+      
+    } catch (error: any) {
+      console.error(`❌ Error classifying uploaded resume ${file.originalname}:`, error);
+      
+      // Return error result
+      const errorResume: RankedResume = {
+        id: `user_upload_error_${Date.now()}_0`,
+        fileName: file.originalname,
+        s3Key: `user_uploads/${file.originalname}`,
+        classification: 'ERROR',
+        isVisual: false,
+        textBoxCount: 0,
+        pageCount: 0,
+        wordCount: 0,
+        atsHeader: [],
+        fontStatus: 'ERROR',
+        ranking: 1,
+        analysisDate: new Date(),
+        fileSize: file.size,
+        processedSuccessfully: false,
+        error: error.message,
+        atsKeywords: { exactMatches: {}, smartMatches: {} }
+      };
+      
+      return errorResume;
+    }
+  }
 }
 
 export const resumeRankingService = ResumeRankingService.getInstance();
