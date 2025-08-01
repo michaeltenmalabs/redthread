@@ -459,50 +459,73 @@ export default function ResumeRanking() {
 }
 
 function ClassificationResults({ batch }: { batch: ClassificationHistory }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Star className="h-5 w-5" />
-          Classification Results
-        </CardTitle>
-        <CardDescription>
-          {/* Map the actual data properties from historyData.history */}
-          Batch completed processing
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <Card>
-            <CardContent className="p-4">
-              <div className="text-2xl font-bold">{batch.sampleSize}</div>
-              <div className="text-sm text-muted-foreground">Resumes Classified</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <div className="text-2xl font-bold text-purple-600">0</div>
-              <div className="text-sm text-muted-foreground">Visual Resumes</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <div className="text-2xl font-bold text-blue-600">0</div>
-              <div className="text-sm text-muted-foreground">Document Resumes</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <div className="text-2xl font-bold">0%</div>
-              <div className="text-sm text-muted-foreground">Visual Percentage</div>
-            </CardContent>
-          </Card>
-        </div>
+  // Fetch actual batch data for metrics
+  const { data: batchData } = useQuery({
+    queryKey: [`/api/ranking/batch/${batch.batchId}`],
+    enabled: !!batch.batchId,
+  });
 
-        <ClassificationTable batchId={batch.batchId} />
-      </CardContent>
-    </Card>
+  // Calculate metrics from actual classification data
+  const metrics = batchData ? calculateMetrics(batchData) : {
+    totalResumes: batch.sampleSize,
+    visualResumes: 0,
+    documentResumes: 0,
+    visualPercentage: 0
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Metrics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">{metrics.totalResumes}</div>
+            <div className="text-sm text-muted-foreground">Resumes Classified</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold text-purple-600">{metrics.visualResumes}</div>
+            <div className="text-sm text-muted-foreground">Visual Resumes</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold text-blue-600">{metrics.documentResumes}</div>
+            <div className="text-sm text-muted-foreground">Document Resumes</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">{metrics.visualPercentage}%</div>
+            <div className="text-sm text-muted-foreground">Visual Percentage</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Classification Table */}
+      <ClassificationTable batchId={batch.batchId} />
+    </div>
   );
+}
+
+// Helper function to calculate metrics from classification data
+function calculateMetrics(batchData: any[]) {
+  const totalResumes = batchData.length;
+  const visualResumes = batchData.filter(resume => 
+    resume.classification === 'Visual' || resume.classification === 'visual'
+  ).length;
+  const documentResumes = batchData.filter(resume => 
+    resume.classification === 'Document-based' || resume.classification === 'document'
+  ).length;
+  const visualPercentage = totalResumes > 0 ? Math.round((visualResumes / totalResumes) * 100) : 0;
+
+  return {
+    totalResumes,
+    visualResumes,
+    documentResumes,
+    visualPercentage
+  };
 }
 
 function ClassificationTable({ batchId }: { batchId: string }) {
