@@ -1,6 +1,6 @@
 import { s3Service } from './s3-service';
 import { rankingHistoryService, type RankingHistoryEntry } from './ranking-history-service';
-import { atsKeywordsService } from './ats-keywords-service';
+import { atsKeywordsJSONService } from './ats-keywords-json';
 import { parseResumeFile } from './resume-parser';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -195,14 +195,16 @@ class ResumeRankingService {
                 if (debugATSKeywords) {
                   console.log(`\n=== DEBUG: ATS KEYWORDS API INPUT FOR ${file.key} ===`);
                   console.log(`Input text: "${resumeText.substring(0, 200)}..."`);
-                  console.log(`Available keyword categories: ${Array.from(atsKeywordsService.getKeywordCategories()).join(', ')}`);
-                  console.log(`Total keywords in database: ${atsKeywordsService.getTotalKeywords()}`);
+                  console.log(`Available keyword categories: ${atsKeywordsJSONService.getCategories().join(', ')}`);
+                  console.log(`Total keywords in datastore: ${atsKeywordsJSONService.getTotalKeywordCount()}`);
                 }
                 
-                const keywordAnalysis = await atsKeywordsService.analyzeResume(resumeText);
+                const keywordAnalysis = atsKeywordsJSONService.analyzeKeywords(resumeText, debugATSKeywords);
                 atsKeywords = {
                   exactMatches: keywordAnalysis.exactMatches,
-                  smartMatches: keywordAnalysis.smartMatches
+                  smartMatches: keywordAnalysis.smartMatches,
+                  exactMatchesArray: keywordAnalysis.exactMatchesArray,
+                  smartMatchesArray: keywordAnalysis.smartMatchesArray
                 };
                 
                 if (debugATSKeywords) {

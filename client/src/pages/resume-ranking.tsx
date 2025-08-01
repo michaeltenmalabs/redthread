@@ -102,6 +102,32 @@ function ATSKeywordCell({ keywords }: { keywords?: Record<string, number> }) {
   );
 }
 
+// Component to display ATS keyword matches as categorized arrays
+function ATSKeywordArrayCell({ keywordArray, type }: { keywordArray?: string[]; type: 'exact' | 'smart' }) {
+  if (!keywordArray || keywordArray.length === 0) {
+    return <span className="text-gray-500 text-xs">0 {type}</span>;
+  }
+
+  const colorClass = type === 'exact' 
+    ? 'bg-green-50 text-green-700 border-green-300' 
+    : 'bg-blue-50 text-blue-700 border-blue-300';
+
+  return (
+    <div className="flex flex-wrap gap-0.5 justify-center max-w-40">
+      {keywordArray.map((match, idx) => (
+        <Badge 
+          key={idx}
+          variant="outline" 
+          className={`text-[10px] px-1 py-0 ${colorClass}`}
+          title={`${type} match: ${match}`}
+        >
+          {match}
+        </Badge>
+      ))}
+    </div>
+  );
+}
+
 export default function ResumeRanking() {
   const [consoleLog, setConsoleLog] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>("classify");
@@ -833,10 +859,10 @@ function ClassificationTable({ batchId }: { batchId: string }) {
                 )}
               </TableCell>
               <TableCell className="text-center">
-                <ATSKeywordCell keywords={(resume as any).atsKeywords?.exactMatches} />
+                <ATSKeywordArrayCell keywordArray={(resume as any).atsKeywords?.exactMatchesArray} type="exact" />
               </TableCell>
               <TableCell className="text-center">
-                <ATSKeywordCell keywords={(resume as any).atsKeywords?.smartMatches} />
+                <ATSKeywordArrayCell keywordArray={(resume as any).atsKeywords?.smartMatchesArray} type="smart" />
               </TableCell>
               <TableCell className="text-center">
                 <span className="text-gray-600">
