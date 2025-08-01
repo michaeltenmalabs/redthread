@@ -552,7 +552,7 @@ function ClassificationTable({ batchId }: { batchId: string }) {
               <TableCell className="font-medium">#{resume.ranking}</TableCell>
               <TableCell className="max-w-xs">
                 <a 
-                  href={`https://redthread-resume-corpus.s3.us-east-1.amazonaws.com/${encodeURIComponent(resume.s3Key)}`}
+                  href={`https://tenma-resumes.s3.us-west-2.amazonaws.com/${encodeURIComponent(resume.s3Key)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-blue-600 hover:text-blue-800 hover:underline truncate block"
