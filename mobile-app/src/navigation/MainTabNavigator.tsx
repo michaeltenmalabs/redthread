@@ -8,9 +8,11 @@ import { View, Text } from 'react-native';
 import LandingScreen from '../../app/index'; // Reuse existing landing as home
 import ProfileScreen from '../screens/ProfileScreen';
 
-// Placeholder screens - these would be implemented based on the main web app features
-import ResumeAnalysisScreen from '../screens/ResumeAnalysisScreen';
-import JobSearchScreen from '../screens/JobSearchScreen';
+// Mobile screens matching web app functionality  
+import MobileResumeAnalysisScreen from '../screens/MobileResumeAnalysisScreen';
+import MobileResumeBuilderScreen from '../screens/MobileResumeBuilderScreen';
+import MobileJobListingsScreen from '../screens/MobileJobListingsScreen';
+import MobileContractAnalysisScreen from '../screens/MobileContractAnalysisScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -39,8 +41,14 @@ export default function MainTabNavigator() {
             case 'Resume':
               iconName = focused ? 'document-text' : 'document-text-outline';
               break;
+            case 'Builder':
+              iconName = focused ? 'construct' : 'construct-outline';
+              break;
             case 'Jobs':
               iconName = focused ? 'briefcase' : 'briefcase-outline';
+              break;
+            case 'Contracts':
+              iconName = focused ? 'document' : 'document-outline';
               break;
             case 'Profile':
               iconName = focused ? 'person' : 'person-outline';
@@ -67,14 +75,26 @@ export default function MainTabNavigator() {
       
       <Tab.Screen 
         name="Resume" 
-        component={ResumeAnalysisScreen}
+        component={MobileResumeAnalysisScreen}
         options={{ title: 'Resume' }}
       />
       
       <Tab.Screen 
+        name="Builder" 
+        component={MobileResumeBuilderScreen}
+        options={{ title: 'Builder' }}
+      />
+      
+      <Tab.Screen 
         name="Jobs" 
-        component={JobSearchScreen}
+        component={MobileJobListingsScreen}
         options={{ title: 'Jobs' }}
+      />
+      
+      <Tab.Screen 
+        name="Contracts" 
+        component={MobileContractAnalysisScreen}
+        options={{ title: 'Contracts' }}
       />
       
       <Tab.Screen 
