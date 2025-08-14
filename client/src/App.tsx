@@ -12,17 +12,14 @@ import ContractPDFEditor from "@/pages/contract-pdf-editor";
 import AdminPage from "@/pages/admin";
 import ResumeBuilder from "@/pages/resume-builder";
 import ResumeRanking from "@/pages/resume-ranking";
-import MLAdmin from "@/pages/ml-admin";
-
 import MobilePreview from "@/pages/mobile-preview";
-import MobilePreview2 from "@/pages/mobile-preview-2";
+import MLAdmin from "@/pages/ml-admin";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/mobile-preview" component={MobilePreview} />
-      <Route path="/mobile-preview-2" component={MobilePreview2} />
       <Route>
         <Layout>
           <Switch>
