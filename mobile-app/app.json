@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "RedThread Career Intelligence",
+    "name": "RedThread",
     "slug": "redthread-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,20 +16,32 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.redthread.career"
+      "bundleIdentifier": "com.redthread.mobile"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#FFFFFF"
       },
-      "package": "com.redthread.career"
+      "package": "com.redthread.mobile"
     },
     "web": {
+      "favicon": "./assets/favicon.png",
       "bundler": "metro"
     },
-    "experiments": {
-      "typedRoutes": true
+    "scheme": "com.redthread.mobile",
+    "plugins": [
+      [
+        "expo-auth-session",
+        {
+          "scheme": "com.redthread.mobile"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "your-project-id-here"
+      }
     }
   }
 }

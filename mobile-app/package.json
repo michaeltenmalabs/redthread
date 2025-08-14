@@ -1,26 +1,46 @@
 {
   "name": "redthread-mobile",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "description": "RedThread Career Intelligence Platform - Mobile App",
+  "main": "node_modules/expo/AppEntry.js",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "build:ios": "expo build:ios",
+    "build:android": "expo build:android",
+    "install-deps": "npm install && expo install react-native-screens react-native-safe-area-context react-native-gesture-handler expo-auth-session expo-crypto expo-web-browser @expo/vector-icons"
   },
+  "keywords": [
+    "react-native",
+    "expo",
+    "career",
+    "resume",
+    "job-search",
+    "auth0",
+    "authentication"
+  ],
+  "author": "RedThread Team",
+  "license": "MIT",
   "dependencies": {
     "expo": "~52.0.0",
-    "expo-router": "~4.0.0",
     "react": "18.3.1",
     "react-native": "~0.76.0",
-    "react-native-safe-area-context": "4.12.0",
-    "react-native-screens": "4.0.0"
+    "@react-navigation/native": "^6.1.0",
+    "@react-navigation/stack": "^6.3.0",
+    "@react-navigation/bottom-tabs": "^6.5.0",
+    "react-native-auth0": "^3.0.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.25.2",
-    "@types/react": "~18.3.12",
+    "@types/react": "~18.2.45",
     "@types/react-native": "~0.73.0",
-    "typescript": "~5.3.3"
+    "typescript": "^5.0.0"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "install": {
+      "exclude": []
+    }
+  }
 }
